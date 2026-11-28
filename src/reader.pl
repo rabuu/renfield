@@ -1,3 +1,6 @@
+% Redeclare the `~` prefix op from operators.pl (no-op)
+:- op(410, fy, ~).
+
 % Read TPTP clauses from FileName, following include/1 directives.
 read_cnfs_from_file(FileName, InputClauses):-
     tptp_path_name(FileName, PathName),
