@@ -1,10 +1,6 @@
-%==================================================================================================
-%----Entry point for development. Loads all modules in dependency order via include/1, so that
-%----swipl can just consult this file directly (`swipl src/main.pl`).
-%----
-%----build.sh parses the include/1 directives below (in order) to reconstruct a single flat
-%----submittable .pl file, so keep this as the sole, authoritative module list/order.
-%==================================================================================================
+% Dev entry point: `swipl src/main.pl` consults all modules below via include/1.
+% This file is also the single source of truth for module order — build.sh
+% parses these directives to reconstruct a flat, submittable .pl file.
 :- include('operators.pl').
 :- include('control.pl').
 :- include('inference.pl').
