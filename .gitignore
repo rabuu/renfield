@@ -4,3 +4,5 @@
 *.qlf
 *.o
 *.so
+
+/dist
