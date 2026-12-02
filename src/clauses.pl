@@ -1,22 +1,39 @@
-:- module(clauses, [clause/7, next_id/1, reset_ids/0, opposite_sign_literal/2]).
+:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2]).
+:- use_module(prelude, [op(410, fy, ~)]).
 %=======================================
 % CLAUSE record and id allocation
 %=======================================
 
-% clause(Id, Literals, Parents, Role, InferenceRule, Weight, Alive).
+% clause(Id, Literals, Parents, Role, InferenceRule, Weight).
 %   Id            - unique integer, assigned once, never reused.
 %   Literals      - list of literals (~Atom negative, Atom positive).
 %   Parents       - [] for input clauses, [ParentId, ...] for derived ones.
-%   Role          - TPTP role: input clauses keep their original status
-%                   (axiom/negated_conjecture/...), derived clauses are
-%                   always `plain`.
-%   InferenceRule - `none` for input clauses; the name of the inference
-%                   rule that produced a derived clause (resolution/
-%                   factoring/...), for proof annotation.
+%   Role          - TPTP role
+%   InferenceRule - name of producing inference; `none` for input clauses.
 %   Weight        - placeholder until ordering defines a real weight function.
-%   Alive         - alive/dead; dead clauses are kept, never retracted, so
-%                   Parents links stay resolvable for proof reconstruction.
-:- dynamic clause/7.
+%
+% This store is append-only
+:- dynamic clause/6.
+
+:- dynamic alive/1.
+
+alive_clause(Id, Literals, Parents, Role, InferenceRule, Weight):-
+    clause(Id, Literals, Parents, Role, InferenceRule, Weight),
+    alive(Id).
+
+% Add a new clause to the database: the immutable fact, plus its alive/1 flag.
+assert_clause(clause(Id, Literals, Parents, Role, InferenceRule, Weight)):-
+    assertz(clause(Id, Literals, Parents, Role, InferenceRule, Weight)),
+    assertz(alive(Id)).
+
+% Kill a clause: retract only its alive/1 flag.
+kill(Id):-
+    retractall(alive(Id)).
+
+% Wipe the database for a fresh problem run.
+retract_all_clauses:-
+    retractall(clause(_, _, _, _, _, _)),
+    retractall(alive(_)).
 
 :- nb_setval(clause_counter, 0).
 
@@ -30,7 +47,6 @@ next_id(Id):-
 reset_ids:-
     nb_setval(clause_counter, 0).
 
-% The literal of opposite sign for the same atom: ~Atom <-> Atom.
 opposite_sign_literal(~ Atom, Atom):-
     !.
 

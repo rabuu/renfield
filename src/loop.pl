@@ -1,6 +1,6 @@
 :- module(loop, [prove/2]).
 :- use_module(library(time)).
-:- use_module(clauses, [clause/7, reset_ids/0]).
+:- use_module(clauses, [alive_clause/6, assert_clause/1, retract_all_clauses/0, reset_ids/0]).
 :- use_module(reader, [read_cnfs_from_file/2]).
 :- use_module(inference, [do_inference/2]).
 :- use_module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
@@ -65,7 +65,7 @@ swi_error_to_SZS(error(resource_error(_), _), 'ResourceOut').
 %     Add the remaining inferred clauses to ToBeUsed
 
 initialise_deduction(FileName, ProblemClauses):-
-    retractall(clause(_, _, _, _, _, _, _)),
+    retract_all_clauses,
     reset_ids,
     read_cnfs_from_file(FileName, RawClauses),
     delete_tautologies(RawClauses, DeTautologised),
@@ -75,7 +75,7 @@ initialise_deduction(FileName, ProblemClauses):-
 % A proof has been found.
 atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', Refutation):-
     member(EmptyClause, ToBeUsed),
-    EmptyClause = clause(_, [], _, _, _, _, _),
+    EmptyClause = clause(_, [], _, _, _, _),
     !,
     reconstruct_proof(EmptyClause, Refutation).
 
@@ -93,19 +93,19 @@ atp_loop([ChosenClause|RestOfToBeUsed], LoopsSoFar, FinalLoops, SZSResult, Refut
     database_backward_subsumption(ForwardUnsubsumedClauses),
     discard_siblings_if_chosen_subsumed(ChosenClause, ForwardUnsubsumedClauses, NewClauses),
     append(RestOfToBeUsed, NewClauses, CandidateToBeUsed),
-    findall(clause(Id, Literals, Parents, Role, InferenceRule, Weight, alive),
-            clause(Id, Literals, Parents, Role, InferenceRule, Weight, alive),
+    findall(clause(Id, Literals, Parents, Role, InferenceRule, Weight),
+            alive_clause(Id, Literals, Parents, Role, InferenceRule, Weight),
             DatabaseClauses),
     prune_pure_literals(DatabaseClauses, CandidateToBeUsed, NewToBeUsed),
     OneMoreLoop is LoopsSoFar + 1,
     atp_loop(NewToBeUsed, OneMoreLoop, FinalLoops, SZSResult, Refutation).
 
 add_to_can_be_used(Clause):-
-    assertz(Clause).
+    assert_clause(Clause).
 
 discard_siblings_if_chosen_subsumed(ChosenClause, NewClauses, [SubsumingClause]):-
-    ChosenClause = clause(ChosenId, _, _, _, _, _, _),
-    clause(ChosenId, _, _, _, _, _, dead),
+    ChosenClause = clause(ChosenId, _, _, _, _, _),
+    \+ alive_clause(ChosenId, _, _, _, _, _),
     member(SubsumingClause, NewClauses),
     clause_subsumed(ChosenClause, SubsumingClause),
     !.

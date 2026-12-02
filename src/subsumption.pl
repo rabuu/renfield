@@ -1,5 +1,5 @@
 :- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
-:- use_module(clauses, [clause/7]).
+:- use_module(clauses, [clause/6, alive_clause/6, kill/1]).
 %=======================================
 % SUBSUMPTION
 %=======================================
@@ -37,8 +37,8 @@ list_subsumption(SubsumingClauses, [UnsubsumedClause|RestOfPotentiallySubsumedCl
 database_forward_subsumption([], []).
 
 database_forward_subsumption([SubsumedClause|RestOfPotentiallySubsumedClauses], UnsubsumedClauses):-
-    clause(Id, SubsumingLiterals, _, _, _, _, alive),
-    clause_subsumed(SubsumedClause, clause(Id, SubsumingLiterals, _, _, _, _, alive)),
+    alive_clause(Id, SubsumingLiterals, _, _, _, _),
+    clause_subsumed(SubsumedClause, clause(Id, SubsumingLiterals, _, _, _, _)),
     !,
     database_forward_subsumption(RestOfPotentiallySubsumedClauses, UnsubsumedClauses).
 
@@ -46,22 +46,22 @@ database_forward_subsumption([UnsubsumedClause|RestOfPotentiallySubsumedClauses]
                              [UnsubsumedClause|RestOfUnsubsumedClauses]):-
     database_forward_subsumption(RestOfPotentiallySubsumedClauses, RestOfUnsubsumedClauses).
 
-% Mark clauses in the database dead if they're subsumed by a member of
-% SubsumingClauses. Never physically retracted -- Parents links into a dead
-% clause must stay resolvable for proof reconstruction.
+% Kill clauses in the database that are subsumed by a member of
+% SubsumingClauses. Only the alive/1 flag is retracted -- the clause fact
+% itself is never touched, so Parents links into it stay resolvable for
+% proof reconstruction.
 database_backward_subsumption(SubsumingClauses):-
     member(SubsumingClause, SubsumingClauses),
-    clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight, alive),
-    clause_subsumed(clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight, alive), SubsumingClause),
-    retract(clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight, alive)),
-    assertz(clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight, dead)),
+    alive_clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight),
+    clause_subsumed(clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight), SubsumingClause),
+    kill(Id),
     fail.
 database_backward_subsumption(_).
 
 % SubsumedLiterals is subsumed by SubsumingLiterals if every literal of the
 % latter unifies with one in the former. numbervars + double-negation avoids
 % leaking bindings from the check.
-clause_subsumed(clause(_, SubsumedLiterals, _, _, _, _, _), clause(_, SubsumingLiterals, _, _, _, _, _)):-
+clause_subsumed(clause(_, SubsumedLiterals, _, _, _, _), clause(_, SubsumingLiterals, _, _, _, _)):-
     \+ \+ (
               numbervars(SubsumedLiterals, 0, _),
               all_atp_literals(SubsumingLiterals, SubsumedLiterals)).
