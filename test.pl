@@ -58,6 +58,10 @@ run_category(Category, Timeout):-
     format("~n% === Category: ~w (timeout ~ws) ===~n", [Category, Timeout]),
     forall(problem(Category, Name), run_problem(Name, Timeout)).
 
+run_problem(Name):-
+    default_timeout(Timeout),
+    run_problem(Name, Timeout).
+
 run_problem(Name, Timeout):-
     atomic_list_concat(['problems/', Name, '.p'], Path),
     prove(Path, Timeout).
