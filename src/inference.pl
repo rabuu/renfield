@@ -1,6 +1,6 @@
 :- module(inference, [do_inference/2]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(clauses, [clause/6, next_id/1]).
+:- use_module(clauses, [clause/6, next_id/1, opposite_sign_literal/2]).
 %=======================================
 % INFERENCE rules and support
 %=======================================
@@ -15,8 +15,3 @@ do_inference(clause(ChosenId, ChosenClauseLiterals, _, _, _, _),
     select(NegatedSelectedLiteral, CBUClauseLiterals, RestOfCBUClauseLiterals),
     append(RestOfChosenClauseLiterals, RestOfCBUClauseLiterals, ResolvantLiterals),
     next_id(Id).
-
-opposite_sign_literal(~ Atom, Atom):-
-    !.
-
-opposite_sign_literal(Atom, ~ Atom).

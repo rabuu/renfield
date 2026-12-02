@@ -1,4 +1,4 @@
-:- module(clauses, [clause/6, next_id/1, reset_ids/0]).
+:- module(clauses, [clause/6, next_id/1, reset_ids/0, opposite_sign_literal/2]).
 %=======================================
 % CLAUSE record and id allocation
 %=======================================
@@ -25,3 +25,9 @@ next_id(Id):-
 % Restart id allocation from 0, for a fresh problem run.
 reset_ids:-
     nb_setval(clause_counter, 0).
+
+% The literal of opposite sign for the same atom: ~Atom <-> Atom.
+opposite_sign_literal(~ Atom, Atom):-
+    !.
+
+opposite_sign_literal(Atom, ~ Atom).
