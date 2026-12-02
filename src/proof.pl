@@ -1,11 +1,11 @@
 :- module(proof, [reconstruct_proof/2, write_proof_step/1]).
-:- use_module(clauses, [clause/6]).
+:- use_module(clauses, [clause/7]).
 %=======================================
 % PROOF reconstruction and TPTP output
 %=======================================
 
 reconstruct_proof(EmptyClause, ProofSteps):-
-    EmptyClause = clause(EmptyClauseId, _, Parents, _, _, _),
+    EmptyClause = clause(EmptyClauseId, _, Parents, _, _, _, _),
     ancestor_ids_list(Parents, [EmptyClauseId], SeenIds),
     exclude(==(EmptyClauseId), SeenIds, AncestorIds),
     sort(AncestorIds, SortedIds),
@@ -16,7 +16,7 @@ ancestor_ids(Id, SeenSoFar, SeenSoFar):-
     memberchk(Id, SeenSoFar),
     !.
 ancestor_ids(Id, SeenSoFar, AllIds):-
-    clause(Id, _, Parents, _, _, _),
+    clause(Id, _, Parents, _, _, _, _),
     ancestor_ids_list(Parents, [Id|SeenSoFar], AllIds).
 
 ancestor_ids_list([], Seen, Seen).
@@ -24,22 +24,22 @@ ancestor_ids_list([Id|RestOfIds], SeenSoFar, AllIds):-
     ancestor_ids(Id, SeenSoFar, SeenAfterId),
     ancestor_ids_list(RestOfIds, SeenAfterId, AllIds).
 
-fetch_clause(Id, clause(Id, Literals, Parents, Rule, Weight, Alive)):-
-    clause(Id, Literals, Parents, Rule, Weight, Alive).
+fetch_clause(Id, clause(Id, Literals, Parents, Role, InferenceRule, Weight, Alive)):-
+    clause(Id, Literals, Parents, Role, InferenceRule, Weight, Alive).
 
-% TODO: resolution is hardcoded right now as only possible inference step
-write_proof_step(clause(Id, Literals, Parents, Role, _, _)):-
+write_proof_step(clause(Id, Literals, Parents, Role, InferenceRule, _, _)):-
     numbervars(Literals, 0, _),
     format("cnf(~w, ~w, ", [Id, Role]),
     write_literals(Literals),
-    write_annotation(Parents),
+    write_annotation(InferenceRule, Parents),
     write(")."), nl.
 
-% Input clauses (Parents == []) have no inference step to annotate.
-write_annotation([]):-
+% Input clauses (InferenceRule == none, Parents == []) have no inference step to annotate.
+write_annotation(none, []):-
     !.
-write_annotation(Parents):-
-    format(", inference(resolution, [status(thm)], ~w)", [Parents]).
+
+write_annotation(InferenceRule, Parents):-
+    format(", inference(~w, [status(thm)], ~w)", [InferenceRule, Parents]).
 
 write_literals([]):-
     !,

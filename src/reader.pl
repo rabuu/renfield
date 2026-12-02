@@ -29,7 +29,7 @@ read_cnfs(InputClauses):-
     append(InputClauseList, RestOfClauses, InputClauses).
 read_cnfs([]).
 
-filter_for_clauses(cnf(_Name, Status, Literals), [clause(Id, ListOfLiterals, [], Status, weight, alive)]):-
+filter_for_clauses(cnf(_Name, Status, Literals), [clause(Id, ListOfLiterals, [], Status, none, weight, alive)]):-
     !,
     convert_clause_to_list(Literals, ListOfRawLiterals),
     convert_equality(ListOfRawLiterals, ListOfLiterals),
