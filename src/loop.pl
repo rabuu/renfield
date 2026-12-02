@@ -5,23 +5,8 @@
 :- use_module(inference, [do_inference/2]).
 :- use_module(pruning, [delete_tautologies/2]).
 %=======================================
-% ANL LOOP
+% ANL LOOP driver
 %=======================================
-
-% Do tautology deletion, introspective subsumption, pure literal deletion
-% Let CanBeUsed = {}
-% Let ToBeUsed = Input clauses
-% While Refutation not found && ToBeUsed not empty
-%     Select the ChosenClause from ToBeUsed
-%     Move the ChosenClause to CanBeUsed
-%     Infer all possible clauses using the ChosenClause and other clauses from CanBeUsed.
-%     Do tautology deletion, introspective subsumption on the inferred clauses
-%     Do forward subsumption on the inferred clauses
-%     Do backward subsumption from the inferred clauses
-%     If an inferred clause subsumed the ChosenClause then
-%         Discard all other inferred clauses
-%     Do pure literal deletion on all clauses
-%     Add the remaining inferred clauses to ToBeUsed
 
 % Entry point: read clauses from FileName and run the ANL loop.
 prove(FileName, TimeLimit):-
@@ -59,6 +44,23 @@ prove(FileName, TimeLimit):-
 
 swi_error_to_SZS(time_limit_exceeded, 'Timeout').
 swi_error_to_SZS(error(resource_error(_), _), 'ResourceOut').
+
+% ANL LOOP:
+%
+% Do tautology deletion, introspective subsumption, pure literal deletion
+% Let CanBeUsed = {}
+% Let ToBeUsed = Input clauses
+% While Refutation not found && ToBeUsed not empty
+%     Select the ChosenClause from ToBeUsed
+%     Move the ChosenClause to CanBeUsed
+%     Infer all possible clauses using the ChosenClause and other clauses from CanBeUsed.
+%     Do tautology deletion, introspective subsumption on the inferred clauses
+%     Do forward subsumption on the inferred clauses
+%     Do backward subsumption from the inferred clauses
+%     If an inferred clause subsumed the ChosenClause then
+%         Discard all other inferred clauses
+%     Do pure literal deletion on all clauses
+%     Add the remaining inferred clauses to ToBeUsed
 
 initialise_deduction(FileName, ProblemClauses):-
     retractall(clause(_, _, _, _, _, _)),
