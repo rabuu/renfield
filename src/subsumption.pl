@@ -1,5 +1,5 @@
-:- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, cnf_subsumed/2]).
-:- use_module(prelude, [cnf/3]).
+:- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
+:- use_module(clauses, [clause/6]).
 %=======================================
 % SUBSUMPTION
 %=======================================
@@ -24,7 +24,7 @@ list_subsumption(_, [], []).
 list_subsumption(SubsumingClauses, [SubsumedClause|RestOfPotentiallySubsumedClauses],
                  UnsubsumedClauses):-
     select(SubsumingClause, SubsumingClauses, OtherSubsumingClauses),
-    cnf_subsumed(SubsumedClause, SubsumingClause),
+    clause_subsumed(SubsumedClause, SubsumingClause),
     !,
     list_subsumption([SubsumingClause|OtherSubsumingClauses], RestOfPotentiallySubsumedClauses,
                      UnsubsumedClauses).
@@ -37,8 +37,8 @@ list_subsumption(SubsumingClauses, [UnsubsumedClause|RestOfPotentiallySubsumedCl
 database_forward_subsumption([], []).
 
 database_forward_subsumption([SubsumedClause|RestOfPotentiallySubsumedClauses], UnsubsumedClauses):-
-    cnf(Name, SubsumingLiterals, _),
-    cnf_subsumed(SubsumedClause, cnf(Name, SubsumingLiterals, _)),
+    clause(Id, SubsumingLiterals, _, _, _, alive),
+    clause_subsumed(SubsumedClause, clause(Id, SubsumingLiterals, _, _, _, alive)),
     !,
     database_forward_subsumption(RestOfPotentiallySubsumedClauses, UnsubsumedClauses).
 
@@ -46,19 +46,22 @@ database_forward_subsumption([UnsubsumedClause|RestOfPotentiallySubsumedClauses]
                              [UnsubsumedClause|RestOfUnsubsumedClauses]):-
     database_forward_subsumption(RestOfPotentiallySubsumedClauses, RestOfUnsubsumedClauses).
 
-% Delete clauses from the database that are subsumed by a member of SubsumingClauses.
+% Mark clauses in the database dead if they're subsumed by a member of
+% SubsumingClauses. Never physically retracted -- Parents links into a dead
+% clause must stay resolvable for proof reconstruction.
 database_backward_subsumption(SubsumingClauses):-
     member(SubsumingClause, SubsumingClauses),
-    cnf(Name, SubsumedLiterals, Weight),
-    cnf_subsumed(cnf(Name, SubsumedLiterals, Weight), SubsumingClause),
-    retract(cnf(Name, SubsumedLiterals, Weight)),
+    clause(Id, SubsumedLiterals, Parents, Rule, Weight, alive),
+    clause_subsumed(clause(Id, SubsumedLiterals, Parents, Rule, Weight, alive), SubsumingClause),
+    retract(clause(Id, SubsumedLiterals, Parents, Rule, Weight, alive)),
+    assertz(clause(Id, SubsumedLiterals, Parents, Rule, Weight, dead)),
     fail.
 database_backward_subsumption(_).
 
 % SubsumedLiterals is subsumed by SubsumingLiterals if every literal of the
 % latter unifies with one in the former. numbervars + double-negation avoids
 % leaking bindings from the check.
-cnf_subsumed(cnf(_, SubsumedLiterals, _), cnf(_, SubsumingLiterals, _)):-
+clause_subsumed(clause(_, SubsumedLiterals, _, _, _, _), clause(_, SubsumingLiterals, _, _, _, _)):-
     \+ \+ (
               numbervars(SubsumedLiterals, 0, _),
               all_atp_literals(SubsumingLiterals, SubsumedLiterals)).

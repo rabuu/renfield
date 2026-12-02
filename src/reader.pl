@@ -1,5 +1,6 @@
 :- module(reader, [read_cnfs_from_file/2]).
 :- use_module(prelude, [op(100, xf, '!'), op(405, xfx, '='), op(410, fy, ~), tptp_directory/1]).
+:- use_module(clauses, [next_id/1]).
 %=======================================
 % READER for TPTP input problem files
 %=======================================
@@ -28,10 +29,11 @@ read_cnfs(InputClauses):-
     append(InputClauseList, RestOfClauses, InputClauses).
 read_cnfs([]).
 
-filter_for_clauses(cnf(Name, _Status, Literals), [cnf(Name, ListOfLiterals, weight)]):-
+filter_for_clauses(cnf(_Name, Status, Literals), [clause(Id, ListOfLiterals, [], Status, weight, alive)]):-
     !,
     convert_clause_to_list(Literals, ListOfRawLiterals),
-    convert_equality(ListOfRawLiterals, ListOfLiterals).
+    convert_equality(ListOfRawLiterals, ListOfLiterals),
+    next_id(Id).
 
 % A TPTP include/1 directive: recurse to read the included file's clauses.
 filter_for_clauses(include(FileName), InputClauses):-

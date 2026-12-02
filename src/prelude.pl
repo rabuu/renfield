@@ -1,4 +1,4 @@
-:- module(prelude, [op(100, xf, '!'), op(405, xfx, '='), op(410, fy, ~), tptp_directory/1, cnf/3]).
+:- module(prelude, [op(100, xf, '!'), op(405, xfx, '='), op(410, fy, ~), tptp_directory/1]).
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                            %
 % RENFIELD                                   %
@@ -19,5 +19,3 @@
 :- (system_mode(true), op(502, xfy, '|'), system_mode(false)).
 
 tptp_directory('/home/tptp/TPTP').
-
-:- dynamic cnf/3.
