@@ -1,5 +1,8 @@
-% Redeclare the `~` prefix op from operators.pl (no-op)
-:- op(410, fy, ~).
+:- module(reader, [read_cnfs_from_file/2]).
+:- use_module(prelude, [op(100, xf, '!'), op(405, xfx, '='), op(410, fy, ~), tptp_directory/1]).
+%=======================================
+% READER for TPTP input problem files
+%=======================================
 
 % Read TPTP clauses from FileName, following include/1 directives.
 read_cnfs_from_file(FileName, InputClauses):-

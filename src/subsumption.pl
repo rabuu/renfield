@@ -1,3 +1,9 @@
+:- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, cnf_subsumed/2]).
+:- use_module(prelude, [cnf/3]).
+%=======================================
+% SUBSUMPTION
+%=======================================
+
 % Remove subsumed clauses from a list, checking clauses against each other.
 introspective_subsumption([], []).
 

@@ -1,3 +1,12 @@
+:- module(control, [prove/2]).
+:- use_module(library(time)).
+:- use_module(prelude, [cnf/3]).
+:- use_module(reader, [read_cnfs_from_file/2]).
+:- use_module(inference, [do_inference/2]).
+%=======================================
+% CONTROL of ANL loop
+%=======================================
+
 % Entry point: read clauses from FileName and run the ANL loop.
 prove(FileName, TimeLimit):-
     write('%--------------------------------------------------------'), nl,

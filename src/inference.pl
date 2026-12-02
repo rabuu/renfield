@@ -1,5 +1,8 @@
-% Redeclare the `~` prefix op from operators.pl (no-op)
-:- op(410, fy, ~).
+:- module(inference, [do_inference/2]).
+:- use_module(prelude, [cnf/3, op(410, fy, ~)]).
+%=======================================
+% INFERENCE rules and support
+%=======================================
 
 % Binary resolution. If you add binary factoring, enable theta-subsumption in
 % subsumption.pl.
