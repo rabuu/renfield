@@ -12,9 +12,8 @@
 
 % Entry point: read clauses from FileName and run the ANL loop.
 prove(FileName, TimeLimit):-
-    write('%--------------------------------------------------------'), nl,
-    write('% ANLLoop running on '),
-    write(FileName), nl,
+    format("%--------------------------------------------------------~n"),
+    format("% ANLLoop running on ~w~n", [FileName]),
     initialise_deduction(FileName, ToBeUsed),
     StartTime is cputime,
     call_with_time_limit(
@@ -24,24 +23,15 @@ prove(FileName, TimeLimit):-
     ),
     EndTime is cputime,
     CPUTime is EndTime - StartTime,
-    write('% SZS status '),
-    write(SZSResult),
-    write(' for '),
-    write(FileName),
-    write(' : CPU = '),
-    write(CPUTime),
-    write('; Loops = '),
-    write(Loops), nl,
+    format("% SZS status ~w for ~w : CPU = ~w; Loops = ~w~n", [SZSResult, FileName, CPUTime, Loops]),
     ( SZSResult == 'Unsatisfiable'
-    -> ( write('% SZS output start Refutation for '),
-         write(FileName), nl,
+    -> ( format("% SZS output start Refutation for ~w~n", [FileName]),
          forall(member(ProofStep, Refutation), write_proof_step(ProofStep)),
-         write('% SZS output end Refutation for '),
-         write(FileName), nl
+         format("% SZS output end Refutation for ~w~n", [FileName])
        ) ;
       true
     ),
-    write('%--------------------------------------------------------'), nl,
+    format("%--------------------------------------------------------~n"),
     !.
 
 swi_error_to_SZS(time_limit_exceeded, 'Timeout').

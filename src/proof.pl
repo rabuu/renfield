@@ -32,7 +32,7 @@ write_proof_step(clause(Id, Literals, Parents, Role, InferenceRule, _)):-
     format("cnf(~w, ~w, ", [Id, Role]),
     write_literals(Literals),
     write_annotation(InferenceRule, Parents),
-    write(")."), nl.
+    format(").~n").
 
 % Input clauses (InferenceRule == none, Parents == []) have no inference step to annotate.
 write_annotation(none, []):-
