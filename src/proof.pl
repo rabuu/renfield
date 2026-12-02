@@ -39,7 +39,7 @@ write_proof_step(clause(Id, Literals, Parents, Role, _, _)):-
 write_annotation([]):-
     !.
 write_annotation(Parents):-
-    format(", inference(resolution, [], ~w)", [Parents]).
+    format(", inference(resolution, [status(thm)], ~w)", [Parents]).
 
 write_literals([]):-
     !,
