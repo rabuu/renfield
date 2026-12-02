@@ -4,7 +4,7 @@
 :- use_module(reader, [read_cnfs_from_file/2]).
 :- use_module(inference, [do_inference/2]).
 :- use_module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
-:- use_module(subsumption, [introspective_subsumption/2, database_forward_subsumption/2, database_backward_subsumption/1]).
+:- use_module(subsumption, [introspective_subsumption/2, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
 %=======================================
 % ANL LOOP driver
 %=======================================
@@ -86,8 +86,9 @@ atp_loop([ChosenClause|RestOfToBeUsed], LoopsSoFar, FinalLoops, SZSResult, Refut
     findall(NewClause, do_inference(ChosenClause, NewClause), InferredClauses),
     delete_tautologies(InferredClauses, DeTautologisedClauses),
     introspective_subsumption(DeTautologisedClauses, IntrospectivelyUnsubsumedClauses),
-    database_forward_subsumption(IntrospectivelyUnsubsumedClauses, NewClauses),
-    database_backward_subsumption(NewClauses),
+    database_forward_subsumption(IntrospectivelyUnsubsumedClauses, ForwardUnsubsumedClauses),
+    database_backward_subsumption(ForwardUnsubsumedClauses),
+    discard_siblings_if_chosen_subsumed(ChosenClause, ForwardUnsubsumedClauses, NewClauses),
     append(RestOfToBeUsed, NewClauses, CandidateToBeUsed),
     findall(clause(Id, Literals, Parents, Rule, Weight, alive),
             clause(Id, Literals, Parents, Rule, Weight, alive),
@@ -98,3 +99,12 @@ atp_loop([ChosenClause|RestOfToBeUsed], LoopsSoFar, FinalLoops, SZSResult, Refut
 
 add_to_can_be_used(Clause):-
     assertz(Clause).
+
+discard_siblings_if_chosen_subsumed(ChosenClause, NewClauses, [SubsumingClause]):-
+    ChosenClause = clause(ChosenId, _, _, _, _, _),
+    clause(ChosenId, _, _, _, _, dead),
+    member(SubsumingClause, NewClauses),
+    clause_subsumed(ChosenClause, SubsumingClause),
+    !.
+
+discard_siblings_if_chosen_subsumed(_, NewClauses, NewClauses).
