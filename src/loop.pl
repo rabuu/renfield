@@ -5,6 +5,7 @@
 :- use_module(inference, [do_inference/2]).
 :- use_module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(subsumption, [introspective_subsumption/2, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
+:- use_module(proof, [reconstruct_proof/2, write_proof_step/1]).
 %=======================================
 % ANL LOOP driver
 %=======================================
@@ -34,7 +35,7 @@ prove(FileName, TimeLimit):-
     ( SZSResult == 'Unsatisfiable'
     -> ( write('% SZS output start Refutation for '),
          write(FileName), nl,
-         write(Refutation), nl,
+         forall(member(ProofStep, Refutation), write_proof_step(ProofStep)),
          write('% SZS output end Refutation for '),
          write(FileName), nl
        ) ;
@@ -72,9 +73,11 @@ initialise_deduction(FileName, ProblemClauses):-
     prune_pure_literals([], Unsubsumed, ProblemClauses).
 
 % A proof has been found.
-atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', none):-
-    member(clause(_, [], _, _, _, _), ToBeUsed),
-    !.
+atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', Refutation):-
+    member(EmptyClause, ToBeUsed),
+    EmptyClause = clause(_, [], _, _, _, _),
+    !,
+    reconstruct_proof(EmptyClause, Refutation).
 
 % No proof can be found.
 atp_loop([], Loops, Loops, 'Satisfiable', none):-
