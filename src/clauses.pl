@@ -1,7 +1,7 @@
 :- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2]).
 :- use_module(prelude, [op(410, fy, ~)]).
 %=======================================
-% CLAUSE record and id allocation
+% CLAUSES and their properties
 %=======================================
 
 % clause(Id, Literals, Parents, Role, InferenceRule, Weight).

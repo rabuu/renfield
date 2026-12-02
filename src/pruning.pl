@@ -2,7 +2,7 @@
 :- use_module(prelude, [op(410, fy, ~)]).
 :- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2]).
 %=======================================
-% PRUNING clauses that don't help
+% PRUNING irrelevant clauses
 %=======================================
 
 %---- TAUTOLOGY DELETION ----%
@@ -26,7 +26,8 @@ delete_tautologies([Clause|RestOfClauses], [Clause|RestOfSurvivors]):-
     delete_tautologies(RestOfClauses, RestOfSurvivors).
 
 %---- PURE LITERAL DELETION ----%
-% NOTE: `=` is excluded unconditionally
+
+% `=` is excluded unconditionally
 
 literal_is_equality(~ Atom):-
     !,
