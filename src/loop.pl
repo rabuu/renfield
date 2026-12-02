@@ -4,6 +4,7 @@
 :- use_module(reader, [read_cnfs_from_file/2]).
 :- use_module(inference, [do_inference/2]).
 :- use_module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
+:- use_module(subsumption, [introspective_subsumption/2, database_forward_subsumption/2, database_backward_subsumption/1]).
 %=======================================
 % ANL LOOP driver
 %=======================================
@@ -67,7 +68,8 @@ initialise_deduction(FileName, ProblemClauses):-
     reset_ids,
     read_cnfs_from_file(FileName, RawClauses),
     delete_tautologies(RawClauses, DeTautologised),
-    prune_pure_literals([], DeTautologised, ProblemClauses).
+    introspective_subsumption(DeTautologised, Unsubsumed),
+    prune_pure_literals([], Unsubsumed, ProblemClauses).
 
 % A proof has been found.
 atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', none):-
@@ -82,7 +84,10 @@ atp_loop([], Loops, Loops, 'Satisfiable', none):-
 atp_loop([ChosenClause|RestOfToBeUsed], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
     add_to_can_be_used(ChosenClause),
     findall(NewClause, do_inference(ChosenClause, NewClause), InferredClauses),
-    delete_tautologies(InferredClauses, NewClauses),
+    delete_tautologies(InferredClauses, DeTautologisedClauses),
+    introspective_subsumption(DeTautologisedClauses, IntrospectivelyUnsubsumedClauses),
+    database_forward_subsumption(IntrospectivelyUnsubsumedClauses, NewClauses),
+    database_backward_subsumption(NewClauses),
     append(RestOfToBeUsed, NewClauses, CandidateToBeUsed),
     findall(clause(Id, Literals, Parents, Rule, Weight, alive),
             clause(Id, Literals, Parents, Rule, Weight, alive),
