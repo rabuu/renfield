@@ -2,7 +2,7 @@
 :- use_module(library(time)).
 :- use_module(clauses, [alive_clause/6, assert_clause/1, retract_all_clauses/0, reset_ids/0]).
 :- use_module(reader, [read_cnfs_from_file/2]).
-:- use_module(inference, [do_inference/2]).
+:- use_module(inference, [do_resolution/2, do_factoring/2]).
 :- use_module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(subsumption, [introspective_subsumption/2, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
 :- use_module(proof, [reconstruct_proof/2, write_proof_step/1]).
@@ -76,7 +76,9 @@ atp_loop([], Loops, Loops, 'Satisfiable', none):-
 % The actual saturation procedure.
 atp_loop([ChosenClause|RestOfToBeUsed], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
     add_to_can_be_used(ChosenClause),
-    findall(NewClause, do_inference(ChosenClause, NewClause), InferredClauses),
+    findall(NewClause, do_resolution(ChosenClause, NewClause), ResolutionClauses),
+    findall(NewClause, do_factoring(ChosenClause, NewClause), FactoringClauses),
+    append(ResolutionClauses, FactoringClauses, InferredClauses),
     delete_tautologies(InferredClauses, DeTautologisedClauses),
     introspective_subsumption(DeTautologisedClauses, IntrospectivelyUnsubsumedClauses),
     database_forward_subsumption(IntrospectivelyUnsubsumedClauses, ForwardUnsubsumedClauses),
