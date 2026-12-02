@@ -3,7 +3,7 @@
 :- use_module(clauses, [clause/6, reset_ids/0]).
 :- use_module(reader, [read_cnfs_from_file/2]).
 :- use_module(inference, [do_inference/2]).
-:- use_module(pruning, [delete_tautologies/2]).
+:- use_module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 %=======================================
 % ANL LOOP driver
 %=======================================
@@ -66,7 +66,8 @@ initialise_deduction(FileName, ProblemClauses):-
     retractall(clause(_, _, _, _, _, _)),
     reset_ids,
     read_cnfs_from_file(FileName, RawClauses),
-    delete_tautologies(RawClauses, ProblemClauses).
+    delete_tautologies(RawClauses, DeTautologised),
+    prune_pure_literals([], DeTautologised, ProblemClauses).
 
 % A proof has been found.
 atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', none):-
@@ -77,13 +78,16 @@ atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', none):-
 atp_loop([], Loops, Loops, 'Satisfiable', none):-
     !.
 
-% Take the first to_be_used clause, move it to can_be_used, and do all possible
-% inferences against it. Breadth-first search.
+% The actual saturation procedure.
 atp_loop([ChosenClause|RestOfToBeUsed], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
     add_to_can_be_used(ChosenClause),
     findall(NewClause, do_inference(ChosenClause, NewClause), InferredClauses),
     delete_tautologies(InferredClauses, NewClauses),
-    append(RestOfToBeUsed, NewClauses, NewToBeUsed),
+    append(RestOfToBeUsed, NewClauses, CandidateToBeUsed),
+    findall(clause(Id, Literals, Parents, Rule, Weight, alive),
+            clause(Id, Literals, Parents, Rule, Weight, alive),
+            DatabaseClauses),
+    prune_pure_literals(DatabaseClauses, CandidateToBeUsed, NewToBeUsed),
     OneMoreLoop is LoopsSoFar + 1,
     atp_loop(NewToBeUsed, OneMoreLoop, FinalLoops, SZSResult, Refutation).
 
