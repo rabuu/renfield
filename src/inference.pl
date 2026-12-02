@@ -5,8 +5,7 @@
 % INFERENCE rules and support
 %=======================================
 
-% Binary resolution. If you add binary factoring, enable theta-subsumption in
-% subsumption.pl.
+% Binary resolution.
 do_inference(clause(ChosenId, ChosenClauseLiterals, _, _, _, _, _),
              clause(Id, ResolvantLiterals, [ChosenId, CBUId], plain, resolution, weight, alive)):-
     select(SelectedLiteral, ChosenClauseLiterals, RestOfChosenClauseLiterals),
