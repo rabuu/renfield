@@ -13,7 +13,7 @@
 % Entry point: read clauses from FileName and run the ANL loop.
 prove(FileName, TimeLimit):-
     format("%--------------------------------------------------------~n"),
-    format("% ANLLoop running on ~w~n", [FileName]),
+    format("% Renfield running on ~w (time limit ~ws)~n", [FileName, TimeLimit]),
     initialise_deduction(FileName, ToBeUsed),
     StartTime is cputime,
     call_with_time_limit(
