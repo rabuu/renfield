@@ -40,7 +40,6 @@ problem(eqax, 'SWV307-2+Eq').
 
 categories([sat, easy, mod, hard, eqax, eq]).
 
-% run/0, run/1: run every category, with the default or a given timeout.
 run:-
     default_timeout(Timeout),
     run(Timeout).
@@ -49,11 +48,17 @@ run(Timeout):-
     categories(Categories),
     run_categories(Categories, Timeout).
 
-% run_categories/2: run a chosen list of categories with a given timeout.
+run_categories(Categories):-
+    default_timeout(Timeout),
+    run_categories(Categories, Timeout).
+
 run_categories(Categories, Timeout):-
     forall(member(Category, Categories), run_category(Category, Timeout)).
 
-% run_category/2: run every problem in one category with a given timeout.
+run_category(Category):-
+    default_timeout(Timeout),
+    run_category(Category, Timeout).
+
 run_category(Category, Timeout):-
     format("~n% === Category: ~w (timeout ~ws) ===~n", [Category, Timeout]),
     forall(problem(Category, Name), run_problem(Name, Timeout)).
