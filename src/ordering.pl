@@ -1,0 +1,108 @@
+:- module(ordering, [literal_greater/2, literal_maximal/2]).
+:- use_module(clauses, [literal_sign_atom/3]).
+%=======================================
+% KBO term/literal ordering
+%=======================================
+
+% weight function:
+% variables                  -> 1
+% predicate/function symbols -> 2
+
+term_weight(Term, 1):-
+    var(Term),
+    !.
+
+term_weight(Term, 2):-
+    atomic(Term),
+    !.
+
+term_weight(Term, Weight):-
+    compound(Term),
+    Term =.. [_|Args],
+    maplist(term_weight, Args, ArgWeights),
+    sum_list(ArgWeights, ArgsWeight),
+    Weight is ArgsWeight + 2.
+
+% All variable occurrences in Term, including duplicates, left to right.
+occurring_variables(Term, [Term]):-
+    var(Term),
+    !.
+
+occurring_variables(Term, []):-
+    atomic(Term),
+    !.
+
+occurring_variables(Term, Variables):-
+    compound(Term),
+    Term =.. [_|Args],
+    maplist(occurring_variables, Args, VariableLists),
+    append(VariableLists, Variables).
+
+% How many occurrences of Variable (by identity, not just unifiability) appear in Term.
+count_occurrences(Variable, Term, Count):-
+    occurring_variables(Term, Variables),
+    include(==(Variable), Variables, Matches),
+    length(Matches, Count).
+
+% KBO's variable condition:
+% every variable of T must occur in S at least as often as it occurs in T.
+variable_condition(S, T):-
+    occurring_variables(T, TVariables),
+    forall(member(Variable, TVariables),
+           ( count_occurrences(Variable, S, CountInS),
+             count_occurrences(Variable, T, CountInT),
+             CountInS >= CountInT
+           )).
+
+% Precedence over symbols: higher arity wins; tie-break alphabetically on the name.
+symbol_greater(Term1, Term2):-
+    functor(Term1, Name1, Arity1),
+    functor(Term2, Name2, Arity2),
+    ( Arity1 > Arity2
+    -> true
+    ;  Arity1 == Arity2,
+      Name1 @> Name2
+    ).
+
+term_greater(Term1, Term2):-
+    \+ var(Term1),
+    term_weight(Term1, Weight1),
+    term_weight(Term2, Weight2),
+    variable_condition(Term1, Term2),
+    ( Weight1 > Weight2
+    -> true
+    ;  Weight1 == Weight2,
+      \+ var(Term2),
+      compare_same_weight(Term1, Term2)
+    ).
+
+compare_same_weight(Term1, Term2):-
+    functor(Term1, Name, Arity),
+    functor(Term2, Name, Arity),
+    !,
+    Term1 =.. [Name|Args1],
+    Term2 =.. [Name|Args2],
+    lexicographically_greater(Args1, Args2).
+compare_same_weight(Term1, Term2):-
+    symbol_greater(Term1, Term2).
+
+lexicographically_greater([Arg1|RestArgs1], [Arg2|RestArgs2]):-
+    ( Arg1 == Arg2
+    -> lexicographically_greater(RestArgs1, RestArgs2)
+    ;  term_greater(Arg1, Arg2)
+    ).
+
+literal_greater(Literal1, Literal2):-
+    literal_sign_atom(Literal1, Sign1, Atom1),
+    literal_sign_atom(Literal2, Sign2, Atom2),
+    ( Atom1 == Atom2
+    -> Sign1 == neg,
+       Sign2 == pos
+    ;  term_greater(Atom1, Atom2)
+    ).
+
+% True if no other literal in Literals is literal_greater than Literal
+literal_maximal(Literal, Literals):-
+    \+ ( member(Other, Literals),
+         literal_greater(Other, Literal)
+       ).

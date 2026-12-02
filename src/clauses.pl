@@ -1,4 +1,4 @@
-:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2]).
+:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
 %=======================================
 % CLAUSES and their properties
@@ -51,3 +51,9 @@ opposite_sign_literal(~ Atom, Atom):-
     !.
 
 opposite_sign_literal(Atom, ~ Atom).
+
+% Decompose a literal into its sign (pos/neg) and underlying atom.
+literal_sign_atom(~ Atom, neg, Atom):-
+    !.
+
+literal_sign_atom(Atom, pos, Atom).
