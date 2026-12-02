@@ -1,5 +1,6 @@
 alias r := run
 alias t := test
+alias b := build
 alias fmt := format
 
 run:
@@ -7,6 +8,9 @@ run:
 
 test:
     swipl test.pl
+
+build:
+    ./build.sh
 
 format file="":
     #!/usr/bin/env bash
