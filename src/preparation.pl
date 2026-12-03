@@ -10,6 +10,12 @@ prepare_clauses([Clause|RestOfClauses], [PreparedClause|RestOfPrepared]):-
     prepare_clause(Clause, PreparedClause),
     prepare_clauses(RestOfClauses, RestOfPrepared).
 
+% Guard against a malformed/unbound clause reaching ToBeUsed or the database.
+prepare_clause(Clause, _):-
+    \+ ( Clause = clause(_, Literals, _, _, _, _), is_list(Literals) ),
+    !,
+    throw(error(type_error(prepared_clause, Clause), prepare_clause/2)).
+
 prepare_clause(clause(Id, Literals, Parents, Role, InferenceRule, _),
                clause(Id, DedupedLiterals, Parents, Role, InferenceRule, Weight)):-
     dedup_literals(Literals, DedupedLiterals),
