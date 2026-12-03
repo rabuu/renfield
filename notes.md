@@ -121,13 +121,13 @@ reachable on arbitrary TPTP input. Ordered by severity.
    `close/1` + `set_input/1` aren't under `setup_call_cleanup/3`, so an exception leaks the
    stream and leaves `current_input` dangling.
 
-5. **Integer input-clause names collide with derived clause ids.** TPTP `<name>` may be an
-   integer, and `proof.pl` `display_name/2` prints integers for derived clauses — so
-   `cnf(1, axiom, ...)` in the input and derived clause id 1 both print as `cnf(1, ...)`,
-   making `inference(..., [1])` ambiguous (GDV rejects duplicate names). Fix at the assert
-   site: skip `integer(Name)` in `assert_input_name/2` — atoms can never collide with
-   integers. Two input clauses sharing a name (reachable via `include`) has the same
-   consequence; a `\+ input_name(_, Name)` check covers it.
+5. **FIXED. Integer input-clause names collided with derived clause ids.** TPTP `<name>` may
+   be an integer, and `proof.pl` `display_name/2` prints integers for derived clauses — so
+   `cnf(1, axiom, ...)` in the input and derived clause id 1 both printed as `cnf(1, ...)`,
+   making `inference(..., [1])` ambiguous (GDV rejects duplicate names). Fix applied in
+   `database.pl`'s `assert_input_name/2`: skip a `Name` that's `integer/1`, or that's already
+   recorded for another input clause (reachable via `include/1`) — both cases now fall back to
+   the internal `Id` in `display_name/2`, same as a derived clause.
 
 6. **Proof output is written unquoted.** `proof.pl` uses `~w` / `write/1` /
    `write_term(_, [numbervars(true)])` throughout. A single-quoted TPTP name or functor prints

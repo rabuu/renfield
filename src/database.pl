@@ -57,6 +57,11 @@ reset_ids:-
 % The original TPTP name of an input clause for pretty proof output.
 :- dynamic input_name/2.
 
+% Skip a Name that would collide with a derived clause's display.
+assert_input_name(_, Name):-
+    ( integer(Name) ; input_name(_, Name) ),
+    !.
+
 assert_input_name(Id, Name):-
     assertz(input_name(Id, Name)).
 
