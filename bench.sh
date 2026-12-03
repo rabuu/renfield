@@ -74,10 +74,12 @@ for CATEGORY in $CATEGORIES; do
         printf "  %-20s %-14s %ss\n" "$NAME" "$STATUS" "$CPU"
     done
 
-    echo "  -> $SOLVED/$COUNT solved"
+    if [ "$CATEGORY" != "sat" ]; then
+        echo "  -> $SOLVED/$COUNT solved"
+        TOTAL=$((TOTAL + COUNT))
+        TOTAL_SOLVED=$((TOTAL_SOLVED + SOLVED))
+    fi
     echo
-    TOTAL=$((TOTAL + COUNT))
-    TOTAL_SOLVED=$((TOTAL_SOLVED + SOLVED))
 done
 
 echo "Overall: $TOTAL_SOLVED/$TOTAL solved"
