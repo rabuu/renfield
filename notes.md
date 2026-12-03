@@ -12,13 +12,12 @@ Done:
 - Superposition + equality resolution + equality factoring
 
 Remaining:
-- Demodulation / rewriting by unit equations ("really needed to make
-  superposition effective" per the course)
+- UR-resolution
+- Heuristics (clause selection)
 - Subsumption indexing (Sign-Predicate/Arity index)
 - Incremental pure literal deletion
-- Given-clause selection (still FIFO; `Weight` unused)
-- Set-of-support
-- UR-resolution (optional)
+- Set-of-support?
+- Demodulation / rewriting by unit equations
 
 ## Previous mistakes and pitfalls
 
