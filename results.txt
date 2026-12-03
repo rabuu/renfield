@@ -1,42 +1,50 @@
-Renfield suite -- commit 66c2c07 -- time limit 10s
+Renfield suite -- commit 3d74fe3 -- time limit 60s
 
 == sat ==
-  KRS005-1             Timeout        9.999151145s
-  NLP043-1             Timeout        9.990523376s
-  SET777-1             Timeout        9.991447127999999s
-  SWV010-1             Satisfiable    0.004261551000000002s
-  SYN059-1             Satisfiable    0.151401175s
+  KRS005-1             Timeout        59.966313699s
+  NLP043-1             Timeout        59.979819504s
+  SET777-1             Timeout        60.113241871s
+  SWV010-1             Satisfiable    0.004035308000000001s
+  SYN059-1             Satisfiable    0.14810110599999998s
 
 == easy ==
-  PUZ001-1             Unsatisfiable  0.009057706999999998s
-  PUZ011-1             Unsatisfiable  0.010897086s
-  SYN003-1.006         Unsatisfiable  0.022934080999999995s
-  SYN009-3             Unsatisfiable  0.005278468999999994s
-  SYN068-1             Unsatisfiable  0.002593023s
+  PUZ001-1             Unsatisfiable  0.009177081000000004s
+  PUZ011-1             Unsatisfiable  0.010924467000000007s
+  SYN003-1.006         Unsatisfiable  0.022972653999999995s
+  SYN009-3             Unsatisfiable  0.005386411000000008s
+  SYN068-1             Unsatisfiable  0.0024672359999999977s
   -> 5/5 solved
 
 == mid ==
-  COL110-2             Unsatisfiable  0.03363100200000001s
-  GRP001-5             Unsatisfiable  0.017910849999999992s
-  KRS002-1             Unsatisfiable  0.024144479999999996s
-  PUZ031-1             Unsatisfiable  0.362255189s
-  SYN328-1             Unsatisfiable  0.011789309000000012s
+  COL110-2             Unsatisfiable  0.033125473s
+  GRP001-5             Unsatisfiable  0.018223825s
+  KRS002-1             Unsatisfiable  0.024138118s
+  PUZ031-1             Unsatisfiable  0.36134325899999997s
+  SYN328-1             Unsatisfiable  0.011492622999999993s
   -> 5/5 solved
 
 == hard ==
-  ALG002-1             Unsatisfiable  0.9437323440000001s
-  FLD001-3             Timeout        9.988216738s
-  LCL064-1             Timeout        9.980580333s
-  SWV292-2             Unsatisfiable  0.22546274s
-  SYN556-1             Timeout        9.978527864s
-  -> 2/5 solved
+  ALG002-1             Unsatisfiable  0.911731486s
+  FLD001-3             Unsatisfiable  37.354688072s
+  LCL064-1             Timeout        59.990031777s
+  SWV292-2             Unsatisfiable  0.22606365599999997s
+  SYN556-1             Timeout        60.093647967s
+  -> 3/5 solved
+
+== eq_ax ==
+  COM004-1+Eq          Unsatisfiable  0.059001209s
+  LCL171-3+Eq          Timeout        60.008515459s
+  PUZ020-1+Eq          Unsatisfiable  0.03327944299999999s
+  SET845-2+Eq          Timeout        60.022725589000004s
+  SWV307-2+Eq          Unsatisfiable  0.17473586700000002s
+  -> 3/5 solved
 
 == eq ==
-  COM004-1             Unsatisfiable  0.010545046000000002s
-  LCL171-3             Unsatisfiable  0.486937366s
-  PUZ020-1             Unsatisfiable  0.008645403999999995s
-  SET845-2             Unsatisfiable  0.008112141999999989s
-  SWV307-2             Unsatisfiable  0.0032182060000000012s
+  COM004-1             Unsatisfiable  0.025954223999999998s
+  LCL171-3             Unsatisfiable  0.48697127900000003s
+  PUZ020-1             Unsatisfiable  0.009173934999999994s
+  SET845-2             Unsatisfiable  0.008216497000000003s
+  SWV307-2             Unsatisfiable  0.003175103999999998s
   -> 5/5 solved
 
-Overall: 17/20 solved
+Overall: 21/25 solved
