@@ -1,9 +1,24 @@
-:- module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
+:- module(pruning, [merge_duplicate_literals/2, delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
 :- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2]).
 %=======================================
 % PRUNING irrelevant clauses
 %=======================================
+
+%---- DUPLICATE LITERAL MERGING ----%
+
+dedup_literals([], []).
+
+dedup_literals([Literal|RestOfLiterals], [Literal|RestOfDeduped]):-
+    exclude(==(Literal), RestOfLiterals, RestWithoutDuplicates),
+    dedup_literals(RestWithoutDuplicates, RestOfDeduped).
+
+merge_duplicate_literals([], []).
+
+merge_duplicate_literals([clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfClauses],
+                         [clause(Id, DedupedLiterals, Parents, Role, InferenceRule, Weight)|RestOfMerged]):-
+    dedup_literals(Literals, DedupedLiterals),
+    merge_duplicate_literals(RestOfClauses, RestOfMerged).
 
 %---- TAUTOLOGY DELETION ----%
 
