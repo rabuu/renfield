@@ -13,6 +13,7 @@
           packages = with pkgs; [
             swi-prolog
             just
+            vampire
           ];
         };
       }
