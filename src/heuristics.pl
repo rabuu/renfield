@@ -28,9 +28,11 @@ lightest_id([clause(Id, _, _, _, _, Weight)|RestOfClauses], BestId, BestWeight, 
     ).
 
 % Remove the clause with the given Id from the list, order preserved.
-take_clause(Id, [Clause|RestOfClauses], Clause, RestOfClauses):-
-    Clause = clause(Id, _, _, _, _, _),
-    !.
-
-take_clause(Id, [Clause|RestOfClauses], Chosen, [Clause|RestWithoutChosen]):-
-    take_clause(Id, RestOfClauses, Chosen, RestWithoutChosen).
+take_clause(Id, [clause(CId, Literals, Parents, Role, InferenceRule, Weight)|RestOfClauses],
+            Chosen, Rest):-
+    (  CId == Id
+    -> Chosen = clause(CId, Literals, Parents, Role, InferenceRule, Weight),
+       Rest = RestOfClauses
+    ;  Rest = [clause(CId, Literals, Parents, Role, InferenceRule, Weight)|RestWithoutChosen],
+       take_clause(Id, RestOfClauses, Chosen, RestWithoutChosen)
+    ).

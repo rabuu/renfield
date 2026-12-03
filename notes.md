@@ -10,41 +10,12 @@ Done:
 - Subsumption weight/literal-count pre-filter
 - Bag literal ordering (multiset-of-multisets, equality-aware)
 - Superposition + equality resolution + equality factoring
-- Heuristics (weight/age selection ratio, input clauses drained FIFO first) —
-  **note:** "two-queue" was aspirational; see Remaining, this is actually the
-  #1 perf bottleneck.
+- Heuristics (weight/age selection ratio, input clauses drained FIFO first, linear)
 - UR-resolution (strictly additive, capped resolvent count, nucleus/electron shape)
 
 Remaining, ranked by profiled evidence (see "Profiling findings" below), not guesswork:
-- **Given-clause selection is a flat list, not a heap** (`heuristics.pl`
-  `lightest_id/2` + `take_clause/4`) — O(n) rescan of the whole `ToBeUsed`
-  list twice per loop, cost grows as the list grows. Measured 49.4% of total
-  runtime on `FLD001-3` across just 68 calls. Replace with a real priority
-  queue (e.g. a pairing heap, or two sorted structures polled by the existing
-  ratio). Highest expected payoff of anything on this list — implicated in
-  every multi-hundred-loop timeout (`sat` x3, `hard` x2) and the FLD001-3
-  near-miss itself.
-- **Subsumption indexing** (Sign-Predicate/Arity index, like `vibed` had) —
-  second-largest measured cost (~38% combined across `memberchk`/`member_`/
-  `select3_`, traced to `list_subsumption/3`'s unindexed `select/3`
-  backtracking over every candidate). Clearest real evidence: `LCL171-3` and
-  `SET845-2` (no extra equality axioms) solve in 0.49s/0.008s; their `+Eq`
-  siblings (same problem + explicit reflexivity/symmetry/congruence axiom
-  clauses) time out at 60s — same inference rules, just more clause volume to
-  scan linearly. A throughput problem, not a missing-capability one.
-- **Demodulation** — narrower payoff than initially assumed. `FLD001-3`'s
-  actual refutation uses zero `=` literals (it's UR-resolution over ordinary
-  predicates), so demodulation can't be credited/blamed there at all. Scoped
-  only to the `eq`/`eq_ax` problems, and since the equality-free versions of
-  the two `+Eq` timeouts already solve fast via superposition alone,
-  demodulation isn't what's blocking those either (selection/subsumption
-  throughput is) — expect general equality-throughput improvement, not a
-  flip on any specific current timeout.
-- **Incremental pure literal deletion** — deprioritize. Measured <2% of
-  FLD001-3's runtime (`has_complementary_partner/2` + friends); no evidence
-  it's currently load-bearing despite being sound to do eventually.
-- error resistance (`initialise_deduction`, `filter_for_clauses`)
-- Set-of-support?
+- Subsumption indexing (Sign-Predicate/Arity index), remaining measured cost (~20.7%), traced to `list_subsumption/3`'s unindexed `select/3`
+- Error resistance (`initialise_deduction`, `filter_for_clauses`)
 
 ## Previous mistakes and pitfalls
 
@@ -70,6 +41,17 @@ Remaining, ranked by profiled evidence (see "Profiling findings" below), not gue
   an into-equation may be rewritten.
 - TPTP has no `~(S = T)`: negated equality must print as `S != T`, else the
   derivation won't parse (our `=` is at 405, so it would print as `~a=b`).
+- A two-clause recursive list filter where the first clause's head shares
+  variables with an *output* argument (e.g. `take_clause(Id, [Clause|Rest],
+  Clause, Rest) :- Clause = clause(Id,...), !.`) is quadratic, not O(n) —
+  every failed match on the way to the target binds the outputs before the
+  cut tests whether it should have. Not GC, not stack shifts (checked via
+  `statistics/2` counters — both unchanged across a slow call); the fix is to
+  destructure the key field explicitly and test it (`CId == Id`) *before*
+  constructing any output, as a single if-then-else clause. Bit twice in one
+  session (`heuristics.pl`'s `take_clause/4`, `pruning.pl`'s
+  `select_survivors/3`) — check for this shape anywhere else a clause is
+  pulled out of a list by key.
 - Set-of-support: selection bonus only, never a generation gate.
 - UR-resolution: strictly additive — "required when Horn" sounds sound but regressed empirically.
 - UR-resolution's real cost is resolvent COUNT feeding `O(k²)` subsumption downstream, not the
@@ -124,13 +106,19 @@ subsumption:clause_subsumed/2      1,318,905     0.6%
 ```
 
 Takeaways (folded into the roadmap above):
-- `take_clause/4` (68 calls!) dominating at 49.4% means given-clause
-  selection — not subsumption, not pure-literal deletion — is the biggest
-  lever. It's a flat-list O(n) scan, not the heap the roadmap used to
-  describe.
-- The `memberchk`/`member_`/`select3_` cluster (~38%) is `list_subsumption/3`'s
-  unindexed `select/3` backtracking — this *is* real evidence for subsumption
-  indexing, just smaller than selection.
+- `take_clause/4` (68 calls!) dominating at 49.4% turned out to be
+  **quadratic, not a missing heap** — see "Done" above. Fixed.
+  `$memberchk/3` (17.6%) was initially mis-attributed to subsumption below;
+  it's actually `pruning.pl`'s `select_survivors/3` (also quadratic, same
+  root cause as `take_clause/4`) — also fixed, see "Done" above. Isolated by
+  direct microbenchmark, not just profile-table reading: always confirm a
+  profile hotspot's *caller* before designing a fix around it, a flat
+  percentage doesn't tell you which of several candidate call sites it is.
+- `lists:member_/3` + `lists:select3_/4` (~20.7% combined) is the real
+  remaining subsumption-indexing evidence — traced to `list_subsumption/3`'s
+  unindexed `select/3` backtracking over every candidate. Smaller than
+  originally estimated (38% included the now-fixed `memberchk` share) but
+  still real.
 - The subsumption *check* primitives themselves are cheap (<1% each) — the
   cost is candidate enumeration, which an index narrows, not the unification
   work.
@@ -141,6 +129,33 @@ Takeaways (folded into the roadmap above):
   demodulation one way or the other. Don't cite this run as evidence against
   demodulation on equality problems, only as evidence it's irrelevant to
   *this specific* problem.
+- **The fix itself**: both predicates were a two-clause recursive list filter
+  whose first clause bound its *output* arguments during head unification
+  *before* testing whether the current element was the one it wanted — see
+  the pitfall entry below for the general shape. Rewrote both as a single
+  if-then-else clause (`CId == Id` tested first). 500→8000 elements:
+  `take_clause/4` went 0.004s→1.32s (quadratic, 4x/doubling) to
+  0.0002s→0.0027s (linear, 2x/doubling); `select_survivors`'s id-membership
+  check went similarly from 0.004s→0.24s(@4000) to equally linear.
+  **No priority queue was needed or built** — once both scans are linear,
+  selection cost on an 8000-clause list is a few ms, negligible.
+- **The id-membership lookup, specifically**: first version used
+  `library(assoc)` for O(log n) lookup; the course template only loads
+  `library(time)`, so swapped to a `survivor_id/1` dynamic predicate
+  (`assertz`/`retractall`, looked up via SWI's automatic first-argument
+  indexing) to stay within core ISO Prolog — turned out *faster* than assoc
+  too (`FLD001-3` 20.9s → 13.1s). `survivor_id/1` and its two helpers
+  (`clear_survivor_ids/0`, `assert_survivor_ids/1`) now live in
+  `database.pl` next to `clause/6`/`alive/1`/`equality_present` (it's
+  dynamic-predicate state like those); `pruning.pl` just consumes it via
+  `select_survivors/2`/`kill_non_survivors/0`.
+- **Verification**: zero regressions, zero behavior change — `PUZ001-1`'s
+  proof is byte-identical modulo the CPU-time line, `FLD001-3`'s proof uses
+  the exact same clause ids throughout every version of this fix. Full-suite
+  result (with the `library(assoc)` version; the dynamic-predicate version
+  only had `PUZ001-1`+`FLD001-3` re-checked, not the full suite, per request):
+  **21/25 → 22/25** (`SET845-2+Eq` timeout → solved @ 55.7s); `FLD001-3`
+  37.4s → 20.9s (→ 13.1s with the dynamic-predicate swap).
 
 **Sandbox gotcha hit while gathering this:** tried to also profile
 `SET845-2+Eq` (one of the `+Eq` timeouts) to get a second data point on the

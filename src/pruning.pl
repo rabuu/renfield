@@ -1,6 +1,6 @@
 :- module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(database, [alive_clause/6, kill/1, equality_present/0]).
+:- use_module(database, [alive_clause/6, kill/1, equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1]).
 :- use_module(terms, [opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 %=======================================
 % PRUNING irrelevant clauses
@@ -95,24 +95,25 @@ partition_pure([clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestO
 partition_pure([Clause|RestOfClauses], AllClauses, Discarded, [Clause|RestOfKept]):-
     partition_pure(RestOfClauses, AllClauses, Discarded, RestOfKept).
 
-% Clauses from Candidates whose Id is in SurvivorIds.
-select_survivors([], _, []).
-select_survivors([clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfCandidates], SurvivorIds,
-                 [clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfSurvivors]):-
-    memberchk(Id, SurvivorIds),
-    !,
-    select_survivors(RestOfCandidates, SurvivorIds, RestOfSurvivors).
-select_survivors([_|RestOfCandidates], SurvivorIds, Survivors):-
-    select_survivors(RestOfCandidates, SurvivorIds, Survivors).
+% Clauses from Candidates whose Id was asserted as a survivor_id.
+select_survivors([], []).
+
+select_survivors([clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfCandidates],
+                 Survivors):-
+    (  survivor_id(Id)
+    -> Survivors = [clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfSurvivors],
+       select_survivors(RestOfCandidates, RestOfSurvivors)
+    ;  select_survivors(RestOfCandidates, Survivors)
+    ).
 
 % Kill database clauses whose Id isn't a survivor -- only the alive/1 flag
 % is retracted, the clause fact itself is never touched.
-kill_non_survivors(SurvivorIds):-
+kill_non_survivors:-
     alive_clause(Id, _, _, _, _, _),
-    \+ memberchk(Id, SurvivorIds),
+    \+ survivor_id(Id),
     kill(Id),
     fail.
-kill_non_survivors(_).
+kill_non_survivors.
 
 % Run pure literal deletion to a fixed point over DatabaseClauses ++ PendingClauses,
 % keep the surviving PendingClauses, kill any discarded DatabaseClauses in place.
@@ -120,5 +121,8 @@ prune_pure_literals(DatabaseClauses, PendingClauses, NewPendingClauses):-
     append(DatabaseClauses, PendingClauses, AllLiveClauses),
     delete_pure_literal_clauses(AllLiveClauses, Survivors),
     findall(Id, member(clause(Id, _, _, _, _, _), Survivors), SurvivorIds),
-    select_survivors(PendingClauses, SurvivorIds, NewPendingClauses),
-    kill_non_survivors(SurvivorIds).
+    clear_survivor_ids,
+    assert_survivor_ids(SurvivorIds),
+    select_survivors(PendingClauses, NewPendingClauses),
+    kill_non_survivors,
+    clear_survivor_ids.

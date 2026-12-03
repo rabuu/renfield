@@ -1,7 +1,14 @@
-:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0]).
+:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1]).
 %=======================================
 % DATABASE definitions and helpers
 %=======================================
+
+% Wipe the database for a fresh problem run.
+retract_all_clauses:-
+    retractall(clause(_, _, _, _, _, _)),
+    retractall(alive(_)),
+    retractall(input_name(_, _)),
+    retractall(survivor_id(_)).
 
 %---- CLAUSE ----%
 
@@ -31,12 +38,6 @@ assert_clause(clause(Id, Literals, Parents, Role, InferenceRule, Weight)):-
 % Kill a clause: retract only its alive/1 flag.
 kill(Id):-
     retractall(alive(Id)).
-
-% Wipe the database for a fresh problem run.
-retract_all_clauses:-
-    retractall(clause(_, _, _, _, _, _)),
-    retractall(alive(_)),
-    retractall(input_name(_, _)).
 
 % Clause ID counter.
 :- nb_setval(clause_counter, 0).
@@ -79,3 +80,17 @@ equality_present:-
 % Restart equality tracking, for a fresh problem run.
 reset_equality_present:-
     nb_setval(equality_present, false).
+
+%---- SURVIVOR IDS ----%
+
+% survivor_id(Id).
+% Scratch set used by the pure-literal-deletion fixed point
+:- dynamic survivor_id/1.
+
+clear_survivor_ids:-
+    retractall(survivor_id(_)).
+
+assert_survivor_ids([]).
+assert_survivor_ids([Id|RestOfIds]):-
+    assertz(survivor_id(Id)),
+    assert_survivor_ids(RestOfIds).
