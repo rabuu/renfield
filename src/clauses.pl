@@ -1,8 +1,10 @@
-:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1, input_name/2, assert_input_name/2]).
+:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0]).
 :- use_module(prelude, [op(410, fy, ~)]).
 %=======================================
 % CLAUSES and their properties
 %=======================================
+
+%---- CLAUSE ----%
 
 % clause(Id, Literals, Parents, Role, InferenceRule, Weight).
 %   Id            - unique integer, assigned once, never reused.
@@ -15,14 +17,8 @@
 % This store is append-only
 :- dynamic clause/6.
 
+% Flag on clause whether it is alive in CanBeUsed.
 :- dynamic alive/1.
-
-% input_name(Id, Name).
-% The original TPTP name of an input clause for pretty proof output.
-:- dynamic input_name/2.
-
-assert_input_name(Id, Name):-
-    assertz(input_name(Id, Name)).
 
 alive_clause(Id, Literals, Parents, Role, InferenceRule, Weight):-
     clause(Id, Literals, Parents, Role, InferenceRule, Weight),
@@ -55,6 +51,8 @@ next_id(Id):-
 reset_ids:-
     nb_setval(clause_counter, 0).
 
+%---- TERM HELPERS %----
+
 opposite_sign_literal(~ Atom, Atom):-
     !.
 
@@ -72,3 +70,27 @@ literal_is_equality(~ Atom):-
 
 literal_is_equality(Atom):-
     functor(Atom, '=', 2).
+
+%---- INPUT NAME ----%
+
+% input_name(Id, Name).
+% The original TPTP name of an input clause for pretty proof output.
+:- dynamic input_name/2.
+
+assert_input_name(Id, Name):-
+    assertz(input_name(Id, Name)).
+
+%---- EQUALITY PRESENT ----%
+
+% A flag whether there are equality predicates.
+:- nb_setval(equality_present, false).
+
+assert_equality_present:-
+    nb_setval(equality_present, true).
+
+equality_present:-
+    nb_getval(equality_present, true).
+
+% Restart equality tracking, for a fresh problem run.
+reset_equality_present:-
+    nb_setval(equality_present, false).

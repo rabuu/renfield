@@ -1,6 +1,6 @@
 :- module(loop, [prove/2]).
 :- use_module(library(time)).
-:- use_module(clauses, [alive_clause/6, assert_clause/1, retract_all_clauses/0, reset_ids/0]).
+:- use_module(clauses, [alive_clause/6, assert_clause/1, retract_all_clauses/0, reset_ids/0, reset_equality_present/0]).
 :- use_module(reader, [read_cnfs_from_file/2]).
 :- use_module(inference, [do_resolution/2, do_factoring/2]).
 :- use_module(equality, [do_superposition/2, do_equality_resolution/2, do_equality_factoring/2]).
@@ -63,6 +63,7 @@ swi_error_to_SZS(Error, 'Error'):-
 initialise_deduction(FileName, ProblemClauses):-
     retract_all_clauses,
     reset_ids,
+    reset_equality_present,
     read_cnfs_from_file(FileName, RawClauses),
     prepare_clauses(RawClauses, PreparedClauses),
     delete_tautologies(PreparedClauses, DeTautologised),

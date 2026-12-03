@@ -1,6 +1,6 @@
 :- module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
+:- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1, equality_present/0]).
 %=======================================
 % PRUNING irrelevant clauses
 %=======================================
@@ -45,6 +45,21 @@ delete_tautologies([Clause|RestOfClauses], [Clause|RestOfSurvivors]):-
 
 %---- PURE LITERAL DELETION ----%
 
+% When equality_present: symbolic-only
+has_complementary_partner(Literal, Clauses):-
+    equality_present,
+    !,
+    opposite_sign_literal(Literal, Complement),
+    literal_sign_atom(Complement, ComplementSign, ComplementAtom),
+    functor(ComplementAtom, Name, Arity),
+    member(clause(_, OtherLiterals, _, _, _, _), Clauses),
+    member(OtherLiteral, OtherLiterals),
+    literal_sign_atom(OtherLiteral, OtherSign, OtherAtom),
+    OtherSign == ComplementSign,
+    functor(OtherAtom, Name, Arity),
+    !.
+
+% When not equality_present: by unifiability
 has_complementary_partner(Literal, Clauses):-
     opposite_sign_literal(Literal, Complement),
     member(clause(_, OtherLiterals, _, _, _, _), Clauses),

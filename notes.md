@@ -74,24 +74,27 @@ Remaining:
   subsumer.
 - Testing: One problem per isolated process with a hard time limit.
 
-## Open review findings (2026-12-03, none fixed yet)
+## Open review findings (2026-12-03)
 
 Static review of all modules. None of these are triggered by the current suite; all are
 reachable on arbitrary TPTP input. Ordered by severity.
 
-1. **Pure-literal deletion is unsound with equality — false `Satisfiable`.**
-   `pruning.pl` `has_complementary_partner/2` decides purity by *unifiability*. That is only
+1. **FIXED. Pure-literal deletion is unsound with equality — false `Satisfiable`.**
+   `pruning.pl` `has_complementary_partner/2` decided purity by *unifiability*. That is only
    sound in an equality-free calculus: the soundness argument builds the model *pointwise*
    (set `P` true exactly on instances of `L`'s atom), which need not be congruent, and
    superposition can create a literal that is not an instance of any existing one. Witness:
    `{a = b, p(a), ~p(b)}` is unsatisfiable, but `~p(a)` doesn't unify with `~p(b)` and
-   `p(b)` doesn't unify with `p(a)`, so both non-equality literals are pure, `partition_pure/4`
-   drops both clauses in one pass, and only `a = b` survives → `Satisfiable`.
-   Fix: with equality present, decide purity on *predicate symbol + sign* (setting `P`
-   constantly true/false is congruent, hence sound). Symbol-based is strictly weaker, and
-   `SWV010-1` solves in 4 ms precisely because the unifiability test fires — so gate it on an
-   `equality_present` flag asserted once from the input (parallel to `input_name/2`) rather
-   than weakening unconditionally.
+   `p(b)` doesn't unify with `p(a)`, so both non-equality literals were pure, `partition_pure/4`
+   dropped both clauses in one pass, and only `a = b` survived → `Satisfiable`.
+   Fix applied: `clauses.pl` gained an `equality_present` flag (`nb_setval`, parallel to
+   `clause_counter`), set once from the input by `reader.pl`'s `filter_for_clauses/2` (equality
+   is never introduced by any inference rule from non-equality premises, so the input alone
+   decides it) and reset per-run in `loop.pl`'s `initialise_deduction/2`. `has_complementary_partner/2`
+   now has two clauses: when `equality_present`, decide purity on *predicate symbol + sign*
+   (setting `P` constantly true/false is congruent, hence sound); otherwise keep the original
+   unifiability-based check, since it's strictly stronger and still sound equality-free (e.g.
+   `SWV010-1` solves in 4 ms because of it).
 
 2. **Reading + preprocessing run outside both the time limit and the catch.**
    `loop.pl` `prove/2` calls `initialise_deduction/2` before `StartTime` and before
