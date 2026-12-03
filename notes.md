@@ -14,10 +14,11 @@ Done:
 - UR-resolution (strictly additive, capped resolvent count, nucleus/electron shape)
 
 Remaining:
-- Subsumption indexing (Sign-Predicate/Arity index)
-- Incremental pure literal deletion
+- error resistance (`initialise_deduction`, `filter_for_clauses`)
+- Subsumption indexing (Sign-Predicate/Arity index)?
+- Incremental pure literal deletion?
 - Set-of-support?
-- Demodulation / rewriting by unit equations
+- Demodulation?
 
 ## Previous mistakes and pitfalls
 
@@ -96,17 +97,7 @@ reachable on arbitrary TPTP input. Ordered by severity.
    unifiability-based check, since it's strictly stronger and still sound equality-free (e.g.
    `SWV010-1` solves in 4 ms because of it).
 
-2. **NOT FIXED, by choice — matches `template.pl`'s own structure.** `loop.pl` `prove/2` calls
-   `initialise_deduction/2` before `StartTime` and before `call_with_time_limit/2`, same as
-   `template.pl`'s `prove/2`. Only bites if `initialise_deduction/2` itself throws or fails,
-   which needs one of: `open/3` raising `existence_error` (missing/misnamed `include/1` target,
-   or a `tptp_directory/1` mismatch on the grading machine), `read/1` raising `syntax_error`
-   (malformed TPTP file), or `filter_for_clauses/2` plain-*failing* (not throwing) on a
-   `fof/4` formula or a source-annotated `cnf/4` — note `catch/3` alone wouldn't fix that last
-   one even if `initialise_deduction/2` were moved inside it, since `catch/3` only intercepts
-   thrown exceptions, not goal failure; it needs an explicit `-> true ; SZSResult = 'Error'`
-   fallback too. None of these are reachable on the local `suite.pl` problems (all plain
-   `cnf/3`, clean syntax) — only live if graded against TPTP forms outside that curated set.
+2. **NOT CRITICAL - moved to roadmap**
 
 3. **FIXED. A failing `reconstruct_proof/2` silently discarded a *found* refutation.**
    `loop.pl` `atp_loop/5` clause 1 cut *before* reconstruction, so if it failed the whole loop
@@ -114,13 +105,7 @@ reachable on arbitrary TPTP input. Ordered by severity.
    fact (can't happen today — facts are never retracted), but the blast radius was total.
    Fix applied: `( reconstruct_proof(EmptyClause, Refutation) -> true ; Refutation = [EmptyClause] )`.
 
-4. **NOT FIXED, by choice.** `filter_for_clauses/2` fails silently on legal TPTP. Only `cnf/3`
-   and `include/1` are matched; `include/2` (selective include) and `cnf/4` (source annotation)
-   make `read_cnfs/1` fail → no status line (see 2 — same "not reachable on the local `suite.pl`
-   problems" reasoning applies here). Would-be fix: add a `throw/1` catch-all — *not* a
-   skip-unknown clause, since dropping a clause can turn unsat into sat. Also
-   `read_cnfs_from_file/2`'s `close/1` + `set_input/1` aren't under `setup_call_cleanup/3`, so an
-   exception leaks the stream and leaves `current_input` dangling.
+4. **NOT CRITICAL - moved to roadmap**
 
 5. **FIXED. Integer input-clause names collided with derived clause ids.** TPTP `<name>` may
    be an integer, and `proof.pl` `display_name/2` prints integers for derived clauses — so
@@ -130,7 +115,7 @@ reachable on arbitrary TPTP input. Ordered by severity.
    recorded for another input clause (reachable via `include/1`) — both cases now fall back to
    the internal `Id` in `display_name/2`, same as a derived clause.
 
-6. **NOT FIXED, by choice.** Proof output is written unquoted. `proof.pl` uses `~w` / `write/1`
+6. **NOT CRITICAL - NOT FIXED.** Proof output is written unquoted. `proof.pl` uses `~w` / `write/1`
    / `write_term(_, [numbervars(true)])` throughout. A single-quoted TPTP name or functor prints
    bare and won't re-parse; an uppercase-initial one becomes a *variable*. Cheap partial fix
    would be `~q` for `DisplayId`, `Role`, `DisplayParents` (leaves integers and plain lower-case
@@ -146,34 +131,3 @@ reachable on arbitrary TPTP input. Ordered by severity.
    if that cut or anything after the `catch/3` call ever failed, backtracking into clause 3
    would silently rebind a plain `Timeout`/`ResourceOut` to `'Error'` and fire a spurious
    `print_message/2`. Fix applied: `!` added to clauses 1 and 2.
-
-### Audited and believed correct — don't re-derive
-
-- KBO: variable condition precedes both weight branches; `\+ var(Term1)` guard; precedence
-  (arity, then name) total on distinct symbols; `term_greater(T, T)` fails for atoms, compounds
-  and vars. Bag ordering uses `==` identity throughout; `literal_maximal/2` tolerates
-  `Other == Literal`.
-- Maximality is checked after unification in all five base rules.
-- Every pre-bound-`Sign` `literal_sign_atom/3` call passes an atom pattern `~`/1 can't match.
-- The empty clause survives every filter: `is_tautology([])` fails, `clause_has_pure_literal([], _)`
-  fails, and `clause_subsumed/2` only lets an empty clause be subsumed by another empty clause.
-  The `discard_siblings_if_chosen_subsumed/3` fix covers the case where the empty clause *is*
-  the selected subsumer.
-- UR: the Role-B leftmost-pin guard generates each electron assignment containing `ChosenId`
-  exactly once; guarding `After` too would wrongly kill legitimate assignments. Roles A and B
-  are mutually exclusive per loop. `ur_survivor/3`'s clause order puts the refutation attempt at
-  the outermost choicepoint, so the per-nucleus cap can't discard it, and `partition/4` covers
-  the across-nuclei case.
-- Id invariant holds for all seven constructors (`next_id/1` last, parents already asserted).
-- Deletion chain is sound: subsumption and sibling-discarding are equivalence-preserving, so
-  computing purity over the reduced live set is legitimate; and two pure literals dropped in one
-  `partition_pure/4` pass can never conflict (conflicting literals are mutually
-  complementary-unifiable, so neither would be pure). Only the equality case (finding 1) breaks.
-- `atp_loop/5` is last-call-optimised — no predicate in the loop body leaves a choicepoint.
-  `kill/1` during `fail`-driven iteration over `alive_clause/6` is safe under the logical
-  update view.
-- Operator plumbing: `subsumption.pl`/`ordering.pl` import no ops but parenthesise explicitly,
-  so they build the same terms as prelude's 405/410 declarations.
-- `clause_subsumed/2`'s literal-count/weight pre-filter is conservative in the right direction:
-  it rejects a few legitimate subsumptions (θ merging two literals, e.g. `{p(X), p(Y)}` over
-  `{p(a)}`) but never accepts a wrong one. Condensation is the real fix, not a filter change.
