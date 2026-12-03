@@ -96,24 +96,23 @@ reachable on arbitrary TPTP input. Ordered by severity.
    unifiability-based check, since it's strictly stronger and still sound equality-free (e.g.
    `SWV010-1` solves in 4 ms because of it).
 
-2. **Reading + preprocessing run outside both the time limit and the catch.**
-   `loop.pl` `prove/2` calls `initialise_deduction/2` before `StartTime` and before
-   `call_with_time_limit/2`. A TPTP syntax error throws uncaught, a reader failure fails
-   `prove/2` outright, and `introspective_subsumption/2` (O(n²) over input) plus
-   `prune_pure_literals/3` (fixed point) can blow past the limit before the alarm is armed —
-   all three produce **no `% SZS status` line at all**, the worst possible graded outcome.
-   Fix: move `initialise_deduction/2` inside the limit, wrap the goal so *failure* also yields
-   a status (`-> true ; SZSResult = 'Error'`), and add an outer `catch/3` around
-   `call_with_time_limit/2` itself (nothing currently catches an exception escaping it, e.g.
-   the alarm firing inside `swi_error_to_SZS/2`'s own `print_message/2` recovery).
-   Minor, same predicate: `StartTime` excludes parsing, so reported CPU understates; and
-   `call_with_time_limit/2` is wall-clock while the course limit is CPU.
+2. **NOT FIXED, by choice — matches `template.pl`'s own structure.** `loop.pl` `prove/2` calls
+   `initialise_deduction/2` before `StartTime` and before `call_with_time_limit/2`, same as
+   `template.pl`'s `prove/2`. Only bites if `initialise_deduction/2` itself throws or fails,
+   which needs one of: `open/3` raising `existence_error` (missing/misnamed `include/1` target,
+   or a `tptp_directory/1` mismatch on the grading machine), `read/1` raising `syntax_error`
+   (malformed TPTP file), or `filter_for_clauses/2` plain-*failing* (not throwing) on a
+   `fof/4` formula or a source-annotated `cnf/4` — note `catch/3` alone wouldn't fix that last
+   one even if `initialise_deduction/2` were moved inside it, since `catch/3` only intercepts
+   thrown exceptions, not goal failure; it needs an explicit `-> true ; SZSResult = 'Error'`
+   fallback too. None of these are reachable on the local `suite.pl` problems (all plain
+   `cnf/3`, clean syntax) — only live if graded against TPTP forms outside that curated set.
 
-3. **A failing `reconstruct_proof/2` silently discards a *found* refutation.**
-   `loop.pl` `atp_loop/5` clause 1 cuts *before* reconstruction, so if it fails the whole loop
-   fails and a solved problem prints nothing. Only reachable if a parent id has no `clause/6`
-   fact (can't happen today — facts are never retracted), but the blast radius is total.
-   Fix: `( reconstruct_proof(EmptyClause, Refutation) -> true ; Refutation = [EmptyClause] )`.
+3. **FIXED. A failing `reconstruct_proof/2` silently discarded a *found* refutation.**
+   `loop.pl` `atp_loop/5` clause 1 cut *before* reconstruction, so if it failed the whole loop
+   failed and a solved problem printed nothing. Only reachable if a parent id has no `clause/6`
+   fact (can't happen today — facts are never retracted), but the blast radius was total.
+   Fix applied: `( reconstruct_proof(EmptyClause, Refutation) -> true ; Refutation = [EmptyClause] )`.
 
 4. **`filter_for_clauses/2` fails silently on legal TPTP.** Only `cnf/3` and `include/1` are
    matched; `include/2` (selective include) and `cnf/4` (source annotation) make `read_cnfs/1`

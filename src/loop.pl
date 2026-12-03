@@ -75,7 +75,10 @@ atp_loop(ToBeUsed, Loops, Loops, 'Unsatisfiable', Refutation):-
     member(EmptyClause, ToBeUsed),
     EmptyClause = clause(_, [], _, _, _, _),
     !,
-    reconstruct_proof(EmptyClause, Refutation).
+    ( reconstruct_proof(EmptyClause, Refutation)
+    -> true
+    ;  Refutation = [EmptyClause]
+    ).
 
 % No proof can be found.
 atp_loop([], Loops, Loops, 'Satisfiable', none):-
