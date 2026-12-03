@@ -3,7 +3,7 @@
 %                                            %
 % RENFIELD                                   %
 %                                            %
-% An automatic theorem prover for the course %
+% An automated theorem prover for the course %
 % "Automated Deduction" at TU Wien in 2026W. %
 %                                            %
 % by Rasmus Buurman                          %
