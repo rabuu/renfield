@@ -2,6 +2,8 @@
 :- use_module(clauses).
 :- use_module(loop).
 :- use_module(ordering).
+:- use_module(preparation).
+:- use_module(heuristics).
 :- use_module(pruning).
 :- use_module(inference).
 :- use_module(equality).

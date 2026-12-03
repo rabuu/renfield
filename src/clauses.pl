@@ -10,7 +10,7 @@
 %   Parents       - [] for input clauses, [ParentId, ...] for derived ones.
 %   Role          - TPTP role
 %   InferenceRule - name of producing inference; `none` for input clauses.
-%   Weight        - placeholder until ordering defines a real weight function.
+%   Weight        - clause_weight(Literals), MUST be established by prepare_clauses/2.
 %
 % This store is append-only
 :- dynamic clause/6.

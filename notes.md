@@ -10,10 +10,10 @@ Done:
 - Subsumption weight/literal-count pre-filter
 - Bag literal ordering (multiset-of-multisets, equality-aware)
 - Superposition + equality resolution + equality factoring
+- Heuristics (weight/age two-queue given-clause selection, input clauses drained FIFO first)
 
 Remaining:
 - UR-resolution
-- Heuristics (clause selection)
 - Subsumption indexing (Sign-Predicate/Arity index)
 - Incremental pure literal deletion
 - Set-of-support?
@@ -24,7 +24,8 @@ Remaining:
 - False `Satisfiable` = stop-everything bug
 - Id invariant: assign only after parents exist — proof reconstruction's sort-as-topo-order depends on it.
 - Never retract a clause fact; "killing" = retract `alive/1` only.
-- Merge duplicate literals on clause creation — unmerged, a clause can get subsumed by its own stale duplicate form and get lost.
+- Merge duplicate literals on clause creation — unmerged, a clause can get subsumed by its own stale duplicate form and get lost. `prepare_clauses/2` is the single place this happens, fused with weighing so a clause can never have merged literals but a stale `Weight`.
+- Weight-based given-clause selection can starve heavy *input* axioms out of the database forever (inference partners only ever come from the asserted set) — drain input clauses (`Parents == []`) FIFO before the weight/age policy runs at all. Distinct from the `GRP001-5` selection-function pitfall above: that one broke completeness by gating *generation*; this one is only about *order*, but order still needs this guard to stay fair in practice.
 - Never let filtering logic (tautology/pure-literal/subsumption) discard the empty clause.
 - Check literal maximality *after* unification, not before (`PUZ001-1`).
 - Selection functions ≠ ordering: "prefer negative literals" breaks Horn clauses needing their head (`GRP001-5`) — validate any selection function separately.

@@ -1,6 +1,5 @@
 :- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
 :- use_module(clauses, [clause/6, alive_clause/6, kill/1]).
-:- use_module(ordering, [clause_weight/2]).
 %=======================================
 % SUBSUMPTION
 %=======================================
@@ -38,8 +37,8 @@ list_subsumption(SubsumingClauses, [UnsubsumedClause|RestOfPotentiallySubsumedCl
 database_forward_subsumption([], []).
 
 database_forward_subsumption([SubsumedClause|RestOfPotentiallySubsumedClauses], UnsubsumedClauses):-
-    alive_clause(Id, SubsumingLiterals, _, _, _, _),
-    clause_subsumed(SubsumedClause, clause(Id, SubsumingLiterals, _, _, _, _)),
+    alive_clause(Id, SubsumingLiterals, _, _, _, SubsumingWeight),
+    clause_subsumed(SubsumedClause, clause(Id, SubsumingLiterals, _, _, _, SubsumingWeight)),
     !,
     database_forward_subsumption(RestOfPotentiallySubsumedClauses, UnsubsumedClauses).
 
@@ -59,13 +58,15 @@ database_backward_subsumption(SubsumingClauses):-
     fail.
 database_backward_subsumption(_).
 
-% theta-subsumption, restricting that the subsuming clause cannot have more literals or weight
-clause_subsumed(clause(_, SubsumedLiterals, _, _, _, _), clause(_, SubsumingLiterals, _, _, _, _)):-
+% theta-subsumption, restricting that the subsuming clause cannot have more
+% literals or weight. Both clauses' Weight (field 6) are trusted as-is --
+% every clause reaching here has gone through prepare_clauses/2, which
+% keeps Weight == clause_weight(Literals) by construction (preparation.pl).
+clause_subsumed(clause(_, SubsumedLiterals, _, _, _, SubsumedWeight),
+                clause(_, SubsumingLiterals, _, _, _, SubsumingWeight)):-
     length(SubsumingLiterals, SubsumingCount),
     length(SubsumedLiterals, SubsumedCount),
     SubsumingCount =< SubsumedCount,
-    clause_weight(SubsumingLiterals, SubsumingWeight),
-    clause_weight(SubsumedLiterals, SubsumedWeight),
     SubsumingWeight =< SubsumedWeight,
     \+ \+ (
               numbervars(SubsumedLiterals, 0, _),
