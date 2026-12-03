@@ -7,9 +7,10 @@ Done:
 - ANL loop skeleton (tautology deletion, dup-literal merge, subsumption, pure literal deletion)
 - Proof output
 - KBO ordering (ordered resolution + factoring)
+- Subsumption weight/literal-count pre-filter
 
 Remaining:
-- Subsumption indexing (weight/literal-count pre-filter, Sign-Predicate/Arity index)
+- Subsumption indexing (Sign-Predicate/Arity index)
 - Incremental pure literal deletion
 - Given-clause selection (still FIFO; `Weight` unused)
 - Equality / superposition

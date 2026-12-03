@@ -1,5 +1,6 @@
 :- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
 :- use_module(clauses, [clause/6, alive_clause/6, kill/1]).
+:- use_module(ordering, [clause_weight/2]).
 %=======================================
 % SUBSUMPTION
 %=======================================
@@ -58,15 +59,20 @@ database_backward_subsumption(SubsumingClauses):-
     fail.
 database_backward_subsumption(_).
 
-% SubsumedLiterals is subsumed by SubsumingLiterals if every literal of the
-% latter unifies with one in the former. numbervars + double-negation avoids
-% leaking bindings from the check.
+% theta-subsumption, restricting that the subsuming clause cannot have more literals or weight
 clause_subsumed(clause(_, SubsumedLiterals, _, _, _, _), clause(_, SubsumingLiterals, _, _, _, _)):-
+    length(SubsumingLiterals, SubsumingCount),
+    length(SubsumedLiterals, SubsumedCount),
+    SubsumingCount =< SubsumedCount,
+    clause_weight(SubsumingLiterals, SubsumingWeight),
+    clause_weight(SubsumedLiterals, SubsumedWeight),
+    SubsumingWeight =< SubsumedWeight,
     \+ \+ (
               numbervars(SubsumedLiterals, 0, _),
               all_atp_literals(SubsumingLiterals, SubsumedLiterals)).
 
 all_atp_literals([], _).
+
 all_atp_literals([FirstLiteral|RestOfSubsumingLiterals], SubsumedLiterals):-
     member(FirstLiteral, SubsumedLiterals),
     all_atp_literals(RestOfSubsumingLiterals, SubsumedLiterals).

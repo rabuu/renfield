@@ -1,4 +1,4 @@
-:- module(ordering, [literal_greater/2, literal_maximal/2]).
+:- module(ordering, [literal_greater/2, literal_maximal/2, clause_weight/2]).
 :- use_module(clauses, [literal_sign_atom/3]).
 %=======================================
 % KBO term/literal ordering
@@ -106,3 +106,16 @@ literal_maximal(Literal, Literals):-
     \+ ( member(Other, Literals),
          literal_greater(Other, Literal)
        ).
+
+% Weight of a clause: the sum of its literals' underlying atoms' weights.
+% Used as a cheap subsumption pre-filter, not for literal ordering.
+clause_weight(Literals, Weight):-
+    clause_weight(Literals, 0, Weight).
+
+clause_weight([], Weight, Weight).
+
+clause_weight([Literal|RestOfLiterals], WeightSoFar, Weight):-
+    literal_sign_atom(Literal, _, Atom),
+    term_weight(Atom, AtomWeight),
+    NewWeightSoFar is WeightSoFar + AtomWeight,
+    clause_weight(RestOfLiterals, NewWeightSoFar, Weight).
