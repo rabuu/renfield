@@ -1,4 +1,4 @@
-:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1]).
+:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1, clause_signature/4, assert_clause_signature/4]).
 %=======================================
 % DATABASE definitions and helpers
 %=======================================
@@ -8,7 +8,8 @@ retract_all_clauses:-
     retractall(clause(_, _, _, _, _, _)),
     retractall(alive(_)),
     retractall(input_name(_, _)),
-    retractall(survivor_id(_)).
+    retractall(survivor_id(_)),
+    retractall(clause_signature(_, _, _, _)).
 
 %---- CLAUSE ----%
 
@@ -94,3 +95,11 @@ assert_survivor_ids([]).
 assert_survivor_ids([Id|RestOfIds]):-
     assertz(survivor_id(Id)),
     assert_survivor_ids(RestOfIds).
+
+%---- CLAUSE SIGNATURE ----%
+
+% clause_signature(Id, Keys, LiteralCount, Weight).
+:- dynamic clause_signature/4.
+
+assert_clause_signature(Id, Keys, LiteralCount, Weight):-
+    assertz(clause_signature(Id, Keys, LiteralCount, Weight)).

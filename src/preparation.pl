@@ -1,5 +1,7 @@
 :- module(preparation, [prepare_clauses/2]).
 :- use_module(ordering, [clause_weight/2]).
+:- use_module(terms, [clause_keys/2]).
+:- use_module(database, [assert_clause_signature/4]).
 %===================================================
 % PREPARATION of freshly created/rewritten clauses
 %===================================================
@@ -19,7 +21,12 @@ prepare_clause(Clause, _):-
 prepare_clause(clause(Id, Literals, Parents, Role, InferenceRule, _),
                clause(Id, DedupedLiterals, Parents, Role, InferenceRule, Weight)):-
     dedup_literals(Literals, DedupedLiterals),
-    clause_weight(DedupedLiterals, Weight).
+    clause_weight(DedupedLiterals, Weight),
+    ( clause_keys(DedupedLiterals, Keys)
+    -> length(DedupedLiterals, LiteralCount),
+       assert_clause_signature(Id, Keys, LiteralCount, Weight)
+    ;  true
+    ).
 
 % Remove duplicate literals, keeping the first occurrence of each.
 dedup_literals([], []).

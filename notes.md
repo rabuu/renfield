@@ -8,13 +8,14 @@ Done:
 - Proof output
 - KBO ordering (ordered resolution + factoring)
 - Subsumption weight/literal-count pre-filter
+- Subsumption signature pre-filter
 - Bag literal ordering (multiset-of-multisets, equality-aware)
 - Superposition + equality resolution + equality factoring
 - Heuristics (weight/age selection ratio, input clauses drained FIFO first, linear)
 - UR-resolution (strictly additive, capped resolvent count, nucleus/electron shape)
 
-Remaining, ranked by profiled evidence (see "Profiling findings" below), not guesswork:
-- Subsumption indexing (Sign-Predicate/Arity index), remaining measured cost (~20.7%), traced to `list_subsumption/3`'s unindexed `select/3`
+Remaining:
+- Optimize pure-literal-deletion?
 - Error resistance (`initialise_deduction`, `filter_for_clauses`)
 
 ## Previous mistakes and pitfalls
@@ -48,10 +49,20 @@ Remaining, ranked by profiled evidence (see "Profiling findings" below), not gue
   cut tests whether it should have. Not GC, not stack shifts (checked via
   `statistics/2` counters — both unchanged across a slow call); the fix is to
   destructure the key field explicitly and test it (`CId == Id`) *before*
-  constructing any output, as a single if-then-else clause. Bit twice in one
-  session (`heuristics.pl`'s `take_clause/4`, `pruning.pl`'s
-  `select_survivors/3`) — check for this shape anywhere else a clause is
-  pulled out of a list by key.
+  constructing any output, as a single if-then-else clause. Bit three times
+  across two sessions (`heuristics.pl`'s `take_clause/4`, `pruning.pl`'s
+  `select_survivors/3`, `subsumption.pl`'s `list_subsumption/3` via
+  `select/3`) — check for this shape anywhere else a clause is pulled out
+  of a list by key. The third occurrence had an extra multiplier:
+  `prelude.pl` sets `occurs_check=true` globally, which makes binding a
+  fresh variable to a term O(term size) — so `select/3` built its `Rest`
+  output list (one occurs-checked cons per element) for every *candidate*
+  it tried, including ones the caller was about to reject, not just on
+  success. Measured ~400x slower than `occurs_check=false` in isolation on
+  the same list. `member/2` pays a smaller version of the same tax (~22x)
+  since it builds no output at all — worth checking any other hot
+  `select/3` call before assuming `member/2` is "the same thing but
+  slower".
 - Set-of-support: selection bonus only, never a generation gate.
 - UR-resolution: strictly additive — "required when Horn" sounds sound but regressed empirically.
 - UR-resolution's real cost is resolvent COUNT feeding `O(k²)` subsumption downstream, not the
@@ -114,16 +125,21 @@ Takeaways (folded into the roadmap above):
   direct microbenchmark, not just profile-table reading: always confirm a
   profile hotspot's *caller* before designing a fix around it, a flat
   percentage doesn't tell you which of several candidate call sites it is.
-- `lists:member_/3` + `lists:select3_/4` (~20.7% combined) is the real
-  remaining subsumption-indexing evidence — traced to `list_subsumption/3`'s
-  unindexed `select/3` backtracking over every candidate. Smaller than
-  originally estimated (38% included the now-fixed `memberchk` share) but
-  still real.
-- The subsumption *check* primitives themselves are cheap (<1% each) — the
-  cost is candidate enumeration, which an index narrows, not the unification
-  work.
-- Pure-literal costs are <2% total — not currently hot, despite being sound
-  to fix eventually.
+- `lists:member_/3` + `lists:select3_/4` (~20.7% combined) looked like
+  remaining subsumption-indexing evidence here, but **this attribution was
+  also wrong** — see the 2026-12-04 update below for the caller-resolved
+  re-check (same mistake as `take_clause/4`, caught the same way: don't
+  trust a flat profile-table line's predicate name, trace its actual
+  callers).
+- The subsumption *check* primitives themselves are cheap per-call (<1%
+  each) — the cost is candidate/literal-match enumeration volume, not the
+  unification work itself. (The <1% figure is `clause_subsumed/2`'s own
+  self-time; see below for what its *callers* cost once `clause_subsumed/2`
+  runs 1.3M times.)
+- Pure-literal costs are <2% total — **wrong, see 2026-12-04 update**: this
+  figure only counted `has_complementary_partner/2`'s own self-time, not
+  its `member/2` children, which turned out to be the single largest
+  `member/2` consumer in the system.
 - FLD001-3's refutation (see its SZS output) uses zero `=` literals — pure
   UR-resolution over ordinary predicates — so it says nothing about
   demodulation one way or the other. Don't cite this run as evidence against
@@ -167,6 +183,51 @@ exception never came. Don't trust `call_with_time_limit` to bound a
 profiled goal — if profiling something expected to hit the time limit,
 either profile a shorter/already-passing proxy instead, or don't rely on
 the in-process alarm at all.
+
+### Update (2026-12-04): caller-resolved re-check of the subsumption-indexing attribution
+
+Before implementing the "Subsumption indexing" roadmap item as scoped, re-profiled with
+`profile_procedure_data/2`'s caller breakdown (not the flat table) to check which
+predicate was actually responsible for `clause_subsumed/2`'s 1,318,905 calls and
+`member_/3`'s 14.5M box entries. Real breakdown on `FLD001-3`:
+
+- `clause_subsumed/2`'s callers: `list_subsumption/3` 46% of calls (~25% of total
+  runtime once its own cost is folded in), `database_forward_subsumption/2` 27% of
+  calls (~4.6% of runtime), `database_backward_subsumption/1` 27% of calls (~1.5% of
+  runtime). So the two *database*-side predicates — the ones a bucket index would
+  actually speed up — together account for only **~6%** of this problem's runtime; the
+  in-memory batch filter (`list_subsumption/3`) is the much bigger cost, because its
+  `select/3` call pays the `occurs_check` tax (see the pitfall entry above) on every
+  candidate.
+- `member_/3`'s 14.5M box entries: 54% from `pruning:has_complementary_partner/2`
+  (pure-literal deletion), 42% from `subsumption:all_atp_literals/2`. Neither is
+  `list_subsumption/3`'s `select/3` (that's `select3_/4`, separately 93% attributable to
+  `list_subsumption/3`). So the "~20.7% combined" estimate from 2026-12-03 bundled two
+  different costs (one real, one not what it looked like) under one profile line.
+
+**Fixed (both in one change, see "Done" in the roadmap above)**: `list_subsumption/3`'s
+`select/3` → `member/2` + an id-based removal only on success (no `Rest` list built for
+rejected candidates), and a Sign-Predicate/Arity key-subset filter inserted into
+`clause_subsumed/2` itself (new `clause_signature/4` in `database.pl`, written once per
+clause by `preparation.pl`, new `literal_key/2`/`clause_keys/2` in `terms.pl`) — this
+one applies to *all three* call sites uniformly, including the two database-side ones,
+without needing the bucket index at all. Soundness: if clause D subsumes clause C, every
+key in D's literals also appears in C's — proved from `all_atp_literals/2`'s own
+matching rules (equality-symmetric cases included: a `=` literal's key doesn't depend
+on argument side, so symmetry is safe by construction) and checked with **zero
+violations** across all 13,225 ordered clause pairs in `FLD001-3`'s real run (173 of
+which are true subsumptions).
+
+Result: `FLD001-3` ~13s → **7.49s**, same proof (identical clause ids throughout).
+`PUZ001-1` and `SWV010-1` (the `sat` canary) unaffected. The bucket index itself (the
+roadmap item as originally scoped) was **not implemented** — measured at only ~6% of
+this problem's runtime, with some narrow-signature problems (`LCL064-1`: 2 distinct
+keys total) likely to see a small net regression from the lookup indirection, it didn't
+clear the bar for a self-contained, low-risk change; left on the roadmap. Pure-literal
+deletion's `has_complementary_partner/2` is now the largest known unaddressed cost
+(~17%, corrected from the "<2%" self-time-only figure above) and the natural next
+target, but isn't a drop-in reuse of the new key scheme — it iterates a different,
+shrinking clause set during its own fixpoint.
 
 ## Open review findings (2026-12-03)
 

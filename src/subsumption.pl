@@ -1,5 +1,5 @@
 :- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
-:- use_module(database, [clause/6, alive_clause/6, kill/1]).
+:- use_module(database, [clause/6, alive_clause/6, kill/1, clause_signature/4]).
 %=======================================
 % SUBSUMPTION
 %=======================================
@@ -23,15 +23,25 @@ list_subsumption(_, [], []).
 % tried first next time.
 list_subsumption(SubsumingClauses, [SubsumedClause|RestOfPotentiallySubsumedClauses],
                  UnsubsumedClauses):-
-    select(SubsumingClause, SubsumingClauses, OtherSubsumingClauses),
+    member(SubsumingClause, SubsumingClauses),
     clause_subsumed(SubsumedClause, SubsumingClause),
     !,
+    SubsumingClause = clause(SubsumingId, _, _, _, _, _),
+    remove_clause_by_id(SubsumingId, SubsumingClauses, OtherSubsumingClauses),
     list_subsumption([SubsumingClause|OtherSubsumingClauses], RestOfPotentiallySubsumedClauses,
                      UnsubsumedClauses).
 
 list_subsumption(SubsumingClauses, [UnsubsumedClause|RestOfPotentiallySubsumedClauses],
                  [UnsubsumedClause|RestOfUnsubsumedClauses]):-
     list_subsumption(SubsumingClauses, RestOfPotentiallySubsumedClauses, RestOfUnsubsumedClauses).
+
+% Remove the clause with the given Id from the list, order preserved.
+remove_clause_by_id(Id, [clause(CId, Literals, Parents, Role, InferenceRule, Weight)|RestOfClauses], Rest):-
+    (  CId == Id
+    -> Rest = RestOfClauses
+    ;  Rest = [clause(CId, Literals, Parents, Role, InferenceRule, Weight)|RestWithoutClause],
+       remove_clause_by_id(Id, RestOfClauses, RestWithoutClause)
+    ).
 
 % Check whether a clause is subsumed by one already in the database.
 database_forward_subsumption([], []).
@@ -62,15 +72,40 @@ database_backward_subsumption(_).
 % literals or weight. Both clauses' Weight (field 6) are trusted as-is --
 % every clause reaching here has gone through prepare_clauses/2, which
 % keeps Weight == clause_weight(Literals) by construction (preparation.pl).
-clause_subsumed(clause(_, SubsumedLiterals, _, _, _, SubsumedWeight),
-                clause(_, SubsumingLiterals, _, _, _, SubsumingWeight)):-
+clause_subsumed(clause(SubsumedId, SubsumedLiterals, _, _, _, SubsumedWeight),
+                clause(SubsumingId, SubsumingLiterals, _, _, _, SubsumingWeight)):-
     length(SubsumingLiterals, SubsumingCount),
     length(SubsumedLiterals, SubsumedCount),
     SubsumingCount =< SubsumedCount,
     SubsumingWeight =< SubsumedWeight,
+    keys_compatible(SubsumingId, SubsumedId),
     \+ \+ (
               numbervars(SubsumedLiterals, 0, _),
               all_atp_literals(SubsumingLiterals, SubsumedLiterals)).
+
+% Necessary condition for theta-subsumption (terms:clause_keys/2): every
+% (Sign,Name,Arity) key of the subsuming clause must occur in the subsumed
+% clause, so a missing key rules the exact check out before paying for it.
+% If either clause has no recorded signature, no filtering is attempted and
+% the exact check decides alone, exactly as before this existed.
+keys_compatible(SubsumingId, SubsumedId):-
+    (  clause_signature(SubsumingId, SubsumingKeys, _, _),
+       clause_signature(SubsumedId, SubsumedKeys, _, _)
+    -> keys_subset(SubsumingKeys, SubsumedKeys)
+    ;  true
+    ).
+
+% Sorted-merge subset test -- both lists come from terms:clause_keys/2's
+% sort/2, so they are ascending and duplicate-free.
+keys_subset([], _).
+keys_subset([Key|RestOfKeys], [OtherKey|RestOfOtherKeys]):-
+    compare(Order, Key, OtherKey),
+    (  Order == (=)
+    -> keys_subset(RestOfKeys, RestOfOtherKeys)
+    ;  Order == (>)
+    -> keys_subset([Key|RestOfKeys], RestOfOtherKeys)
+    ;  fail
+    ).
 
 all_atp_literals([], _).
 
