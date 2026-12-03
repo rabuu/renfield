@@ -114,12 +114,13 @@ reachable on arbitrary TPTP input. Ordered by severity.
    fact (can't happen today — facts are never retracted), but the blast radius was total.
    Fix applied: `( reconstruct_proof(EmptyClause, Refutation) -> true ; Refutation = [EmptyClause] )`.
 
-4. **`filter_for_clauses/2` fails silently on legal TPTP.** Only `cnf/3` and `include/1` are
-   matched; `include/2` (selective include) and `cnf/4` (source annotation) make `read_cnfs/1`
-   fail → no status line (see 2). Add a `throw/1` catch-all — *not* a skip-unknown clause,
-   since dropping a clause can turn unsat into sat. Also `read_cnfs_from_file/2`'s
-   `close/1` + `set_input/1` aren't under `setup_call_cleanup/3`, so an exception leaks the
-   stream and leaves `current_input` dangling.
+4. **NOT FIXED, by choice.** `filter_for_clauses/2` fails silently on legal TPTP. Only `cnf/3`
+   and `include/1` are matched; `include/2` (selective include) and `cnf/4` (source annotation)
+   make `read_cnfs/1` fail → no status line (see 2 — same "not reachable on the local `suite.pl`
+   problems" reasoning applies here). Would-be fix: add a `throw/1` catch-all — *not* a
+   skip-unknown clause, since dropping a clause can turn unsat into sat. Also
+   `read_cnfs_from_file/2`'s `close/1` + `set_input/1` aren't under `setup_call_cleanup/3`, so an
+   exception leaks the stream and leaves `current_input` dangling.
 
 5. **FIXED. Integer input-clause names collided with derived clause ids.** TPTP `<name>` may
    be an integer, and `proof.pl` `display_name/2` prints integers for derived clauses — so
@@ -129,15 +130,15 @@ reachable on arbitrary TPTP input. Ordered by severity.
    recorded for another input clause (reachable via `include/1`) — both cases now fall back to
    the internal `Id` in `display_name/2`, same as a derived clause.
 
-6. **Proof output is written unquoted.** `proof.pl` uses `~w` / `write/1` /
-   `write_term(_, [numbervars(true)])` throughout. A single-quoted TPTP name or functor prints
-   bare and won't re-parse; an uppercase-initial one becomes a *variable*. Cheap partial fix:
-   `~q` for `DisplayId`, `Role`, `DisplayParents` (leaves integers and plain lower-case atoms
-   untouched). The term positions are harder — `quoted(true)` would mangle `$false`-style
+6. **NOT FIXED, by choice.** Proof output is written unquoted. `proof.pl` uses `~w` / `write/1`
+   / `write_term(_, [numbervars(true)])` throughout. A single-quoted TPTP name or functor prints
+   bare and won't re-parse; an uppercase-initial one becomes a *variable*. Cheap partial fix
+   would be `~q` for `DisplayId`, `Role`, `DisplayParents` (leaves integers and plain lower-case
+   atoms untouched). The term positions are harder — `quoted(true)` would mangle `$false`-style
    atoms, and a functor that is an SWI operator (`mod`, `is`, `xor`, …) prints infix anyway;
-   real fix is a custom writer emitting `=`/`!=` infix and everything else as `functor(args)`.
-   Not currently live: the only operator-shaped functor in the local problems is `not/1`, which
-   SWI does not declare as an operator.
+   real fix would be a custom writer emitting `=`/`!=` infix and everything else as
+   `functor(args)`. Not currently live: the only operator-shaped functor in the local problems
+   is `not/1`, which SWI does not declare as an operator.
 
 7. **FIXED. `swi_error_to_SZS/2` left choicepoints into its catch-all.** `time_limit_exceeded`
    matched clauses 1 and 3; `error(resource_error(_), _)` matched 2 and 3 (clause 3's head is a
