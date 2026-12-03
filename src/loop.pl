@@ -38,8 +38,10 @@ prove(FileName, TimeLimit):-
     format("%--------------------------------------------------------~n"),
     !.
 
-swi_error_to_SZS(time_limit_exceeded, 'Timeout').
-swi_error_to_SZS(error(resource_error(_), _), 'ResourceOut').
+swi_error_to_SZS(time_limit_exceeded, 'Timeout'):-
+    !.
+swi_error_to_SZS(error(resource_error(_), _), 'ResourceOut'):-
+    !.
 swi_error_to_SZS(Error, 'Error'):-
     print_message(error, Error).
 

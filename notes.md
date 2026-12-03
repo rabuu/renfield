@@ -139,9 +139,12 @@ reachable on arbitrary TPTP input. Ordered by severity.
    Not currently live: the only operator-shaped functor in the local problems is `not/1`, which
    SWI does not declare as an operator.
 
-7. **`swi_error_to_SZS/2` leaves choicepoints into its catch-all.** `time_limit_exceeded`
-   matches clauses 1 and 3; `error(resource_error(_), _)` matches 2 and 3. Unreachable today
-   (the following goals are deterministic), but add `!` to clauses 1 and 2.
+7. **FIXED. `swi_error_to_SZS/2` left choicepoints into its catch-all.** `time_limit_exceeded`
+   matched clauses 1 and 3; `error(resource_error(_), _)` matched 2 and 3 (clause 3's head is a
+   bare variable, so it matches anything). Masked today by `prove/2`'s trailing cut, but latent:
+   if that cut or anything after the `catch/3` call ever failed, backtracking into clause 3
+   would silently rebind a plain `Timeout`/`ResourceOut` to `'Error'` and fire a spurious
+   `print_message/2`. Fix applied: `!` added to clauses 1 and 2.
 
 ### Audited and believed correct — don't re-derive
 
