@@ -1,6 +1,6 @@
 :- module(loop, [prove/2]).
 :- use_module(library(time)).
-:- use_module(clauses, [alive_clause/6, assert_clause/1, retract_all_clauses/0, reset_ids/0, reset_equality_present/0]).
+:- use_module(database, [alive_clause/6, assert_clause/1, retract_all_clauses/0, reset_ids/0, reset_equality_present/0]).
 :- use_module(reader, [read_cnfs_from_file/2]).
 :- use_module(inference, [do_resolution/2, do_factoring/2]).
 :- use_module(equality, [do_superposition/2, do_equality_resolution/2, do_equality_factoring/2]).

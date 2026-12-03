@@ -87,7 +87,7 @@ reachable on arbitrary TPTP input. Ordered by severity.
    `{a = b, p(a), ~p(b)}` is unsatisfiable, but `~p(a)` doesn't unify with `~p(b)` and
    `p(b)` doesn't unify with `p(a)`, so both non-equality literals were pure, `partition_pure/4`
    dropped both clauses in one pass, and only `a = b` survived → `Satisfiable`.
-   Fix applied: `clauses.pl` gained an `equality_present` flag (`nb_setval`, parallel to
+   Fix applied: `database.pl` gained an `equality_present` flag (`nb_setval`, parallel to
    `clause_counter`), set once from the input by `reader.pl`'s `filter_for_clauses/2` (equality
    is never introduced by any inference rule from non-equality premises, so the input alone
    decides it) and reset per-run in `loop.pl`'s `initialise_deduction/2`. `has_complementary_partner/2`

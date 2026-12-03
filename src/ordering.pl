@@ -1,5 +1,5 @@
 :- module(ordering, [literal_greater/2, literal_maximal/2, clause_weight/2, term_greater/2]).
-:- use_module(clauses, [literal_sign_atom/3]).
+:- use_module(terms, [literal_sign_atom/3]).
 %=======================================
 % ORDERING of terms/literals/clauses
 %=======================================

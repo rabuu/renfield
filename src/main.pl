@@ -1,5 +1,6 @@
 :- use_module(prelude).
-:- use_module(clauses).
+:- use_module(database).
+:- use_module(terms).
 :- use_module(loop).
 :- use_module(ordering).
 :- use_module(preparation).

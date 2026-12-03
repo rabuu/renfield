@@ -1,5 +1,6 @@
 :- module(proof, [reconstruct_proof/2, write_proof_step/1]).
-:- use_module(clauses, [clause/6, literal_sign_atom/3, input_name/2]).
+:- use_module(database, [clause/6, input_name/2]).
+:- use_module(terms, [literal_sign_atom/3]).
 %=======================================
 % PROOF reconstruction and TPTP output
 %=======================================

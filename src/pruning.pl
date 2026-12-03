@@ -1,6 +1,7 @@
 :- module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1, equality_present/0]).
+:- use_module(database, [alive_clause/6, kill/1, equality_present/0]).
+:- use_module(terms, [opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 %=======================================
 % PRUNING irrelevant clauses
 %=======================================

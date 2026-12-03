@@ -1,7 +1,6 @@
-:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0]).
-:- use_module(prelude, [op(410, fy, ~)]).
+:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0]).
 %=======================================
-% CLAUSES and their properties
+% DATABASE definitions and helpers
 %=======================================
 
 %---- CLAUSE ----%
@@ -39,6 +38,7 @@ retract_all_clauses:-
     retractall(alive(_)),
     retractall(input_name(_, _)).
 
+% Clause ID counter.
 :- nb_setval(clause_counter, 0).
 
 % Hand out a fresh, never-reused clause id.
@@ -50,26 +50,6 @@ next_id(Id):-
 % Restart id allocation from 0, for a fresh problem run.
 reset_ids:-
     nb_setval(clause_counter, 0).
-
-%---- TERM HELPERS %----
-
-opposite_sign_literal(~ Atom, Atom):-
-    !.
-
-opposite_sign_literal(Atom, ~ Atom).
-
-% Decompose a literal into its sign (pos/neg) and underlying atom.
-literal_sign_atom(~ Atom, neg, Atom):-
-    !.
-
-literal_sign_atom(Atom, pos, Atom).
-
-literal_is_equality(~ Atom):-
-    !,
-    functor(Atom, '=', 2).
-
-literal_is_equality(Atom):-
-    functor(Atom, '=', 2).
 
 %---- INPUT NAME ----%
 

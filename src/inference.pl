@@ -1,6 +1,7 @@
 :- module(inference, [do_resolution/2, do_factoring/2]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(clauses, [alive_clause/6, next_id/1, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
+:- use_module(database, [alive_clause/6, next_id/1]).
+:- use_module(terms, [opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 :- use_module(ordering, [literal_maximal/2]).
 %=======================================
 % INFERENCE rules

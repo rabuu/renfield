@@ -1,6 +1,7 @@
 :- module(reader, [read_cnfs_from_file/2]).
 :- use_module(prelude, [op(100, xf, '!'), op(405, xfx, '='), op(410, fy, ~), tptp_directory/1]).
-:- use_module(clauses, [next_id/1, assert_input_name/2, assert_equality_present/0, literal_is_equality/1]).
+:- use_module(database, [next_id/1, assert_input_name/2, assert_equality_present/0]).
+:- use_module(terms, [literal_is_equality/1]).
 %=======================================
 % READER for TPTP input problem files
 %=======================================

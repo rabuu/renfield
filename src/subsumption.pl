@@ -1,5 +1,5 @@
 :- module(subsumption, [introspective_subsumption/2, list_subsumption/3, database_forward_subsumption/2, database_backward_subsumption/1, clause_subsumed/2]).
-:- use_module(clauses, [clause/6, alive_clause/6, kill/1]).
+:- use_module(database, [clause/6, alive_clause/6, kill/1]).
 %=======================================
 % SUBSUMPTION
 %=======================================

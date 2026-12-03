@@ -1,6 +1,7 @@
 :- module(equality, [do_superposition/2, do_equality_resolution/2, do_equality_factoring/2]).
 :- use_module(prelude, [op(405, xfx, '=')]).
-:- use_module(clauses, [alive_clause/6, next_id/1, literal_sign_atom/3]).
+:- use_module(database, [alive_clause/6, next_id/1]).
+:- use_module(terms, [literal_sign_atom/3]).
 :- use_module(ordering, [literal_maximal/2, term_greater/2]).
 %=======================================
 % EQUALITY reasoning
