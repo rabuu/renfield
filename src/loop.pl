@@ -107,11 +107,17 @@ atp_loop([First|RestRaw], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
 add_to_can_be_used(Clause):-
     assert_clause(Clause).
 
-discard_siblings_if_chosen_subsumed(ChosenClause, NewClauses, [SubsumingClause]):-
+discard_siblings_if_chosen_subsumed(ChosenClause, NewClauses, Survivors):-
     ChosenClause = clause(ChosenId, _, _, _, _, _),
     \+ alive_clause(ChosenId, _, _, _, _, _),
     member(SubsumingClause, NewClauses),
     clause_subsumed(ChosenClause, SubsumingClause),
-    !.
+    !,
+    ( SubsumingClause = clause(_, [], _, _, _, _)
+    -> Survivors = [SubsumingClause]
+    ;  memberchk(clause(EmptyId, [], EP, ER, EI, EW), NewClauses)
+    -> Survivors = [SubsumingClause, clause(EmptyId, [], EP, ER, EI, EW)]
+    ;  Survivors = [SubsumingClause]
+    ).
 
 discard_siblings_if_chosen_subsumed(_, NewClauses, NewClauses).
