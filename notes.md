@@ -73,3 +73,101 @@ Remaining:
   preserving any empty clause present in the batch regardless of which clause was picked as the
   subsumer.
 - Testing: One problem per isolated process with a hard time limit.
+
+## Open review findings (2026-12-03, none fixed yet)
+
+Static review of all modules. None of these are triggered by the current suite; all are
+reachable on arbitrary TPTP input. Ordered by severity.
+
+1. **Pure-literal deletion is unsound with equality — false `Satisfiable`.**
+   `pruning.pl` `has_complementary_partner/2` decides purity by *unifiability*. That is only
+   sound in an equality-free calculus: the soundness argument builds the model *pointwise*
+   (set `P` true exactly on instances of `L`'s atom), which need not be congruent, and
+   superposition can create a literal that is not an instance of any existing one. Witness:
+   `{a = b, p(a), ~p(b)}` is unsatisfiable, but `~p(a)` doesn't unify with `~p(b)` and
+   `p(b)` doesn't unify with `p(a)`, so both non-equality literals are pure, `partition_pure/4`
+   drops both clauses in one pass, and only `a = b` survives → `Satisfiable`.
+   Fix: with equality present, decide purity on *predicate symbol + sign* (setting `P`
+   constantly true/false is congruent, hence sound). Symbol-based is strictly weaker, and
+   `SWV010-1` solves in 4 ms precisely because the unifiability test fires — so gate it on an
+   `equality_present` flag asserted once from the input (parallel to `input_name/2`) rather
+   than weakening unconditionally.
+
+2. **Reading + preprocessing run outside both the time limit and the catch.**
+   `loop.pl` `prove/2` calls `initialise_deduction/2` before `StartTime` and before
+   `call_with_time_limit/2`. A TPTP syntax error throws uncaught, a reader failure fails
+   `prove/2` outright, and `introspective_subsumption/2` (O(n²) over input) plus
+   `prune_pure_literals/3` (fixed point) can blow past the limit before the alarm is armed —
+   all three produce **no `% SZS status` line at all**, the worst possible graded outcome.
+   Fix: move `initialise_deduction/2` inside the limit, wrap the goal so *failure* also yields
+   a status (`-> true ; SZSResult = 'Error'`), and add an outer `catch/3` around
+   `call_with_time_limit/2` itself (nothing currently catches an exception escaping it, e.g.
+   the alarm firing inside `swi_error_to_SZS/2`'s own `print_message/2` recovery).
+   Minor, same predicate: `StartTime` excludes parsing, so reported CPU understates; and
+   `call_with_time_limit/2` is wall-clock while the course limit is CPU.
+
+3. **A failing `reconstruct_proof/2` silently discards a *found* refutation.**
+   `loop.pl` `atp_loop/5` clause 1 cuts *before* reconstruction, so if it fails the whole loop
+   fails and a solved problem prints nothing. Only reachable if a parent id has no `clause/6`
+   fact (can't happen today — facts are never retracted), but the blast radius is total.
+   Fix: `( reconstruct_proof(EmptyClause, Refutation) -> true ; Refutation = [EmptyClause] )`.
+
+4. **`filter_for_clauses/2` fails silently on legal TPTP.** Only `cnf/3` and `include/1` are
+   matched; `include/2` (selective include) and `cnf/4` (source annotation) make `read_cnfs/1`
+   fail → no status line (see 2). Add a `throw/1` catch-all — *not* a skip-unknown clause,
+   since dropping a clause can turn unsat into sat. Also `read_cnfs_from_file/2`'s
+   `close/1` + `set_input/1` aren't under `setup_call_cleanup/3`, so an exception leaks the
+   stream and leaves `current_input` dangling.
+
+5. **Integer input-clause names collide with derived clause ids.** TPTP `<name>` may be an
+   integer, and `proof.pl` `display_name/2` prints integers for derived clauses — so
+   `cnf(1, axiom, ...)` in the input and derived clause id 1 both print as `cnf(1, ...)`,
+   making `inference(..., [1])` ambiguous (GDV rejects duplicate names). Fix at the assert
+   site: skip `integer(Name)` in `assert_input_name/2` — atoms can never collide with
+   integers. Two input clauses sharing a name (reachable via `include`) has the same
+   consequence; a `\+ input_name(_, Name)` check covers it.
+
+6. **Proof output is written unquoted.** `proof.pl` uses `~w` / `write/1` /
+   `write_term(_, [numbervars(true)])` throughout. A single-quoted TPTP name or functor prints
+   bare and won't re-parse; an uppercase-initial one becomes a *variable*. Cheap partial fix:
+   `~q` for `DisplayId`, `Role`, `DisplayParents` (leaves integers and plain lower-case atoms
+   untouched). The term positions are harder — `quoted(true)` would mangle `$false`-style
+   atoms, and a functor that is an SWI operator (`mod`, `is`, `xor`, …) prints infix anyway;
+   real fix is a custom writer emitting `=`/`!=` infix and everything else as `functor(args)`.
+   Not currently live: the only operator-shaped functor in the local problems is `not/1`, which
+   SWI does not declare as an operator.
+
+7. **`swi_error_to_SZS/2` leaves choicepoints into its catch-all.** `time_limit_exceeded`
+   matches clauses 1 and 3; `error(resource_error(_), _)` matches 2 and 3. Unreachable today
+   (the following goals are deterministic), but add `!` to clauses 1 and 2.
+
+### Audited and believed correct — don't re-derive
+
+- KBO: variable condition precedes both weight branches; `\+ var(Term1)` guard; precedence
+  (arity, then name) total on distinct symbols; `term_greater(T, T)` fails for atoms, compounds
+  and vars. Bag ordering uses `==` identity throughout; `literal_maximal/2` tolerates
+  `Other == Literal`.
+- Maximality is checked after unification in all five base rules.
+- Every pre-bound-`Sign` `literal_sign_atom/3` call passes an atom pattern `~`/1 can't match.
+- The empty clause survives every filter: `is_tautology([])` fails, `clause_has_pure_literal([], _)`
+  fails, and `clause_subsumed/2` only lets an empty clause be subsumed by another empty clause.
+  The `discard_siblings_if_chosen_subsumed/3` fix covers the case where the empty clause *is*
+  the selected subsumer.
+- UR: the Role-B leftmost-pin guard generates each electron assignment containing `ChosenId`
+  exactly once; guarding `After` too would wrongly kill legitimate assignments. Roles A and B
+  are mutually exclusive per loop. `ur_survivor/3`'s clause order puts the refutation attempt at
+  the outermost choicepoint, so the per-nucleus cap can't discard it, and `partition/4` covers
+  the across-nuclei case.
+- Id invariant holds for all seven constructors (`next_id/1` last, parents already asserted).
+- Deletion chain is sound: subsumption and sibling-discarding are equivalence-preserving, so
+  computing purity over the reduced live set is legitimate; and two pure literals dropped in one
+  `partition_pure/4` pass can never conflict (conflicting literals are mutually
+  complementary-unifiable, so neither would be pure). Only the equality case (finding 1) breaks.
+- `atp_loop/5` is last-call-optimised — no predicate in the loop body leaves a choicepoint.
+  `kill/1` during `fail`-driven iteration over `alive_clause/6` is safe under the logical
+  update view.
+- Operator plumbing: `subsumption.pl`/`ordering.pl` import no ops but parenthesise explicitly,
+  so they build the same terms as prelude's 405/410 declarations.
+- `clause_subsumed/2`'s literal-count/weight pre-filter is conservative in the right direction:
+  it rejects a few legitimate subsumptions (θ merging two literals, e.g. `{p(X), p(Y)}` over
+  `{p(a)}`) but never accepts a wrong one. Condensation is the real fix, not a filter change.
