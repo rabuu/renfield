@@ -1,5 +1,5 @@
 :- module(proof, [reconstruct_proof/2, write_proof_step/1]).
-:- use_module(clauses, [clause/6, literal_sign_atom/3]).
+:- use_module(clauses, [clause/6, literal_sign_atom/3, input_name/2]).
 %=======================================
 % PROOF reconstruction and TPTP output
 %=======================================
@@ -29,7 +29,8 @@ fetch_clause(Id, clause(Id, Literals, Parents, Role, InferenceRule, Weight)):-
 
 write_proof_step(clause(Id, Literals, Parents, Role, InferenceRule, _)):-
     numbervars(Literals, 0, _),
-    format("cnf(~w, ~w, ", [Id, Role]),
+    display_name(Id, DisplayId),
+    format("cnf(~w, ~w, ", [DisplayId, Role]),
     write_literals(Literals),
     write_annotation(InferenceRule, Parents),
     format(").~n").
@@ -39,7 +40,15 @@ write_annotation(none, []):-
     !.
 
 write_annotation(InferenceRule, Parents):-
-    format(", inference(~w, [status(thm)], ~w)", [InferenceRule, Parents]).
+    maplist(display_name, Parents, DisplayParents),
+    format(", inference(~w, [status(thm)], ~w)", [InferenceRule, DisplayParents]).
+
+% An input clause's original TPTP name, if it has one; its internal Id otherwise.
+display_name(Id, Name):-
+    input_name(Id, Name),
+    !.
+
+display_name(Id, Id).
 
 write_literals([]):-
     !,

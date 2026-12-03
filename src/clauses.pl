@@ -1,4 +1,4 @@
-:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
+:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1, input_name/2, assert_input_name/2]).
 :- use_module(prelude, [op(410, fy, ~)]).
 %=======================================
 % CLAUSES and their properties
@@ -17,6 +17,13 @@
 
 :- dynamic alive/1.
 
+% input_name(Id, Name).
+% The original TPTP name of an input clause for pretty proof output.
+:- dynamic input_name/2.
+
+assert_input_name(Id, Name):-
+    assertz(input_name(Id, Name)).
+
 alive_clause(Id, Literals, Parents, Role, InferenceRule, Weight):-
     clause(Id, Literals, Parents, Role, InferenceRule, Weight),
     alive(Id).
@@ -33,7 +40,8 @@ kill(Id):-
 % Wipe the database for a fresh problem run.
 retract_all_clauses:-
     retractall(clause(_, _, _, _, _, _)),
-    retractall(alive(_)).
+    retractall(alive(_)),
+    retractall(input_name(_, _)).
 
 :- nb_setval(clause_counter, 0).
 
