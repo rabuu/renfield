@@ -1,0 +1,42 @@
+Renfield bench -- commit 0fedd8b -- time limit 30s
+
+== sat ==
+  KRS005-1             Timeout        29.99371108s
+  NLP043-1             Timeout        30.003749781s
+  SET777-1             Timeout        29.998308279s
+  SWV010-1             Satisfiable    0.0022669319999999993s
+  SYN059-1             Satisfiable    0.17771277s
+
+== easy ==
+  PUZ001-1             Unsatisfiable  0.009843481000000001s
+  PUZ011-1             Unsatisfiable  0.08876185400000002s
+  SYN003-1.006         Unsatisfiable  0.020890157000000006s
+  SYN009-3             Unsatisfiable  0.004662904000000009s
+  SYN068-1             Unsatisfiable  0.0015747829999999963s
+  -> 5/5 solved
+
+== moderate ==
+  COL110-2             Unsatisfiable  0.016869235999999996s
+  GRP001-5             Timeout        30.023274808s
+  KRS002-1             Unsatisfiable  0.046221234s
+  PUZ031-1             Timeout        30.008209659s
+  SYN328-1             Unsatisfiable  0.016654473000000003s
+  -> 3/5 solved
+
+== hard ==
+  ALG002-1             Timeout        29.995053237s
+  FLD001-3             Timeout        29.994455672s
+  LCL064-1             Timeout        29.99369433s
+  SWV292-2             Unsatisfiable  0.04119188s
+  SYN556-1             Timeout        30.033558550000002s
+  -> 1/5 solved
+
+== equality_ax ==
+  COM004-1+Eq          Timeout        29.997061717s
+  LCL171-3+Eq          Timeout        29.996478006s
+  PUZ020-1+Eq          Timeout        29.996046286s
+  SET845-2+Eq          Timeout        30.065647449s
+  SWV307-2+Eq          Timeout        30.060585308s
+  -> 0/5 solved
+
+Overall: 9/20 solved
