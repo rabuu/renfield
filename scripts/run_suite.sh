@@ -35,13 +35,17 @@ if [ -n "$ONLY" ] && [ -n "$EXCLUDE" ]; then
     exit 1
 fi
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
+
+mkdir -p solutions
+
+exec > >(tee results.txt) 2>&1
 
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
-echo "Renfield bench -- commit $COMMIT -- time limit ${TIMEOUT}s"
+echo "Renfield suite -- commit $COMMIT -- time limit ${TIMEOUT}s"
 echo
 
-CATEGORIES=$(swipl -q -g "consult('test.pl'), categories(Cs), forall(member(C,Cs), writeln(C)), halt." 2>/dev/null)
+CATEGORIES=$(swipl -q -g "consult('suite.pl'), categories(Cs), forall(member(C,Cs), writeln(C)), halt." 2>/dev/null)
 
 if [ -n "$ONLY" ]; then
     CATEGORIES=$(echo "$CATEGORIES" | grep -F -x -f <(echo "$ONLY" | tr ',' '\n') || true)
@@ -54,13 +58,13 @@ TOTAL_SOLVED=0
 
 for CATEGORY in $CATEGORIES; do
     echo "== $CATEGORY =="
-    PROBLEMS=$(swipl -q -g "consult('test.pl'), forall(problem($CATEGORY, N), writeln(N)), halt." 2>/dev/null)
+    PROBLEMS=$(swipl -q -g "consult('suite.pl'), forall(problem($CATEGORY, N), writeln(N)), halt." 2>/dev/null)
     SOLVED=0
     COUNT=0
 
     for NAME in $PROBLEMS; do
         COUNT=$((COUNT + 1))
-        OUTPUT=$(timeout "$((TIMEOUT + 10))" swipl -q -g "consult('test.pl'), run_problem('$NAME', $TIMEOUT), halt." 2>&1 || true)
+        OUTPUT=$(timeout "$((TIMEOUT + 10))" swipl -q -g "consult('suite.pl'), run_problem('$NAME', $TIMEOUT), halt." 2>&1 || true)
         LINE=$(echo "$OUTPUT" | grep '% SZS status' || true)
         STATUS=$(echo "$LINE" | sed -n 's/.*SZS status \([A-Za-z]*\) for.*/\1/p')
         CPU=$(echo "$LINE" | sed -n 's/.*CPU = \([0-9.e+-]*\).*/\1/p')
@@ -69,6 +73,7 @@ for CATEGORY in $CATEGORIES; do
 
         if [ "$STATUS" = "Unsatisfiable" ]; then
             SOLVED=$((SOLVED + 1))
+            echo "$OUTPUT" > "solutions/$NAME.s"
         fi
 
         printf "  %-20s %-14s %ss\n" "$NAME" "$STATUS" "$CPU"
