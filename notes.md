@@ -10,15 +10,41 @@ Done:
 - Subsumption weight/literal-count pre-filter
 - Bag literal ordering (multiset-of-multisets, equality-aware)
 - Superposition + equality resolution + equality factoring
-- Heuristics (weight/age two-queue given-clause selection, input clauses drained FIFO first)
+- Heuristics (weight/age selection ratio, input clauses drained FIFO first) —
+  **note:** "two-queue" was aspirational; see Remaining, this is actually the
+  #1 perf bottleneck.
 - UR-resolution (strictly additive, capped resolvent count, nucleus/electron shape)
 
-Remaining:
+Remaining, ranked by profiled evidence (see "Profiling findings" below), not guesswork:
+- **Given-clause selection is a flat list, not a heap** (`heuristics.pl`
+  `lightest_id/2` + `take_clause/4`) — O(n) rescan of the whole `ToBeUsed`
+  list twice per loop, cost grows as the list grows. Measured 49.4% of total
+  runtime on `FLD001-3` across just 68 calls. Replace with a real priority
+  queue (e.g. a pairing heap, or two sorted structures polled by the existing
+  ratio). Highest expected payoff of anything on this list — implicated in
+  every multi-hundred-loop timeout (`sat` x3, `hard` x2) and the FLD001-3
+  near-miss itself.
+- **Subsumption indexing** (Sign-Predicate/Arity index, like `vibed` had) —
+  second-largest measured cost (~38% combined across `memberchk`/`member_`/
+  `select3_`, traced to `list_subsumption/3`'s unindexed `select/3`
+  backtracking over every candidate). Clearest real evidence: `LCL171-3` and
+  `SET845-2` (no extra equality axioms) solve in 0.49s/0.008s; their `+Eq`
+  siblings (same problem + explicit reflexivity/symmetry/congruence axiom
+  clauses) time out at 60s — same inference rules, just more clause volume to
+  scan linearly. A throughput problem, not a missing-capability one.
+- **Demodulation** — narrower payoff than initially assumed. `FLD001-3`'s
+  actual refutation uses zero `=` literals (it's UR-resolution over ordinary
+  predicates), so demodulation can't be credited/blamed there at all. Scoped
+  only to the `eq`/`eq_ax` problems, and since the equality-free versions of
+  the two `+Eq` timeouts already solve fast via superposition alone,
+  demodulation isn't what's blocking those either (selection/subsumption
+  throughput is) — expect general equality-throughput improvement, not a
+  flip on any specific current timeout.
+- **Incremental pure literal deletion** — deprioritize. Measured <2% of
+  FLD001-3's runtime (`has_complementary_partner/2` + friends); no evidence
+  it's currently load-bearing despite being sound to do eventually.
 - error resistance (`initialise_deduction`, `filter_for_clauses`)
-- Subsumption indexing (Sign-Predicate/Arity index)?
-- Incremental pure literal deletion?
 - Set-of-support?
-- Demodulation?
 
 ## Previous mistakes and pitfalls
 
@@ -74,6 +100,58 @@ Remaining:
   preserving any empty clause present in the batch regardless of which clause was picked as the
   subsumer.
 - Testing: One problem per isolated process with a hard time limit.
+
+## Profiling findings (2026-12-03)
+
+Ran SWI's `profile/1` around `loop:prove/2` on `FLD001-3` (hard category,
+37-43s of its 60s budget — the only near-miss case cheap enough to profile
+cleanly) to check whether subsumption indexing / incremental pure-literal
+deletion / demodulation (the three gaps vs. the `vibed` branch) were actually
+the right things to implement next, instead of guessing from problem names.
+
+Top of the table (42.87s total, 115 loops):
+
+```
+Predicate                       Box Entries     Time
+heuristics:take_clause/4             68         49.4%
+$memberchk/3                     177,436        17.6%
+lists:member_/3               14,524,203        10.5%
+lists:select3_/4                 645,740        10.2%
+...
+pruning:has_complementary_partner/2  931,132     1.2%
+subsumption:all_atp_literals/2       731,325     0.9%
+subsumption:clause_subsumed/2      1,318,905     0.6%
+```
+
+Takeaways (folded into the roadmap above):
+- `take_clause/4` (68 calls!) dominating at 49.4% means given-clause
+  selection — not subsumption, not pure-literal deletion — is the biggest
+  lever. It's a flat-list O(n) scan, not the heap the roadmap used to
+  describe.
+- The `memberchk`/`member_`/`select3_` cluster (~38%) is `list_subsumption/3`'s
+  unindexed `select/3` backtracking — this *is* real evidence for subsumption
+  indexing, just smaller than selection.
+- The subsumption *check* primitives themselves are cheap (<1% each) — the
+  cost is candidate enumeration, which an index narrows, not the unification
+  work.
+- Pure-literal costs are <2% total — not currently hot, despite being sound
+  to fix eventually.
+- FLD001-3's refutation (see its SZS output) uses zero `=` literals — pure
+  UR-resolution over ordinary predicates — so it says nothing about
+  demodulation one way or the other. Don't cite this run as evidence against
+  demodulation on equality problems, only as evidence it's irrelevant to
+  *this specific* problem.
+
+**Sandbox gotcha hit while gathering this:** tried to also profile
+`SET845-2+Eq` (one of the `+Eq` timeouts) to get a second data point on the
+subsumption-indexing case specifically. `call_with_time_limit`'s 60s alarm
+did not fire under the profiler — the process ran 120+ CPU-seconds
+unbounded and had to be killed manually; `profile/1` never reached its
+reporting phase, since it reports on `Goal`'s normal/exception exit and the
+exception never came. Don't trust `call_with_time_limit` to bound a
+profiled goal — if profiling something expected to hit the time limit,
+either profile a shorter/already-passing proxy instead, or don't rely on
+the in-process alarm at all.
 
 ## Open review findings (2026-12-03)
 
