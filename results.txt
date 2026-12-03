@@ -1,0 +1,42 @@
+Renfield suite -- commit 66c2c07 -- time limit 10s
+
+== sat ==
+  KRS005-1             Timeout        9.999151145s
+  NLP043-1             Timeout        9.990523376s
+  SET777-1             Timeout        9.991447127999999s
+  SWV010-1             Satisfiable    0.004261551000000002s
+  SYN059-1             Satisfiable    0.151401175s
+
+== easy ==
+  PUZ001-1             Unsatisfiable  0.009057706999999998s
+  PUZ011-1             Unsatisfiable  0.010897086s
+  SYN003-1.006         Unsatisfiable  0.022934080999999995s
+  SYN009-3             Unsatisfiable  0.005278468999999994s
+  SYN068-1             Unsatisfiable  0.002593023s
+  -> 5/5 solved
+
+== mid ==
+  COL110-2             Unsatisfiable  0.03363100200000001s
+  GRP001-5             Unsatisfiable  0.017910849999999992s
+  KRS002-1             Unsatisfiable  0.024144479999999996s
+  PUZ031-1             Unsatisfiable  0.362255189s
+  SYN328-1             Unsatisfiable  0.011789309000000012s
+  -> 5/5 solved
+
+== hard ==
+  ALG002-1             Unsatisfiable  0.9437323440000001s
+  FLD001-3             Timeout        9.988216738s
+  LCL064-1             Timeout        9.980580333s
+  SWV292-2             Unsatisfiable  0.22546274s
+  SYN556-1             Timeout        9.978527864s
+  -> 2/5 solved
+
+== eq ==
+  COM004-1             Unsatisfiable  0.010545046000000002s
+  LCL171-3             Unsatisfiable  0.486937366s
+  PUZ020-1             Unsatisfiable  0.008645403999999995s
+  SET845-2             Unsatisfiable  0.008112141999999989s
+  SWV307-2             Unsatisfiable  0.0032182060000000012s
+  -> 5/5 solved
+
+Overall: 17/20 solved
