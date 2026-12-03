@@ -1,8 +1,10 @@
-:- module(ordering, [literal_greater/2, literal_maximal/2, clause_weight/2]).
+:- module(ordering, [literal_greater/2, literal_maximal/2, clause_weight/2, term_greater/2]).
 :- use_module(clauses, [literal_sign_atom/3]).
 %=======================================
-% KBO term/literal ordering
+% ORDERING of terms/literals/clauses
 %=======================================
+
+%---- KBO ----%
 
 % weight function:
 % variables                  -> 1
@@ -92,14 +94,54 @@ lexicographically_greater([Arg1|RestArgs1], [Arg2|RestArgs2]):-
     ;  term_greater(Arg1, Arg2)
     ).
 
+%---- BAG ORDERING ----%
+
+%   positive L         -> [[L]]
+%   negative ~L        -> [[L,L]]
+%   positive S = T     -> [[S],[T]]
+%   negative ~(S = T)  -> [[S,T]]
+
+literal_bag(Literal, Bag):-
+    literal_sign_atom(Literal, Sign, Atom),
+    atom_bag(Sign, Atom, Bag).
+
+atom_bag(pos, (S = T), [[S], [T]]):-
+    !.
+atom_bag(neg, (S = T), [[S, T]]):-
+    !.
+atom_bag(pos, Atom, [[Atom]]).
+atom_bag(neg, Atom, [[Atom, Atom]]).
+
+% Remove one occurrence of an element identical (==) to X from a list.
+select_identical(X, [Y|RestOfList], RestOfList):-
+    X == Y,
+    !.
+select_identical(X, [Y|RestOfList], [Y|RestWithoutX]):-
+    select_identical(X, RestOfList, RestWithoutX).
+
+% Discard pairs of identical elements, one from each bag, until none remain in common.
+discard_common(Bag1, Bag2, Rest1, Rest2):-
+    member(Element, Bag1),
+    select_identical(Element, Bag1, Bag1WithoutElement),
+    select_identical(Element, Bag2, Bag2WithoutElement),
+    !,
+    discard_common(Bag1WithoutElement, Bag2WithoutElement, Rest1, Rest2).
+discard_common(Bag1, Bag2, Bag1, Bag2).
+
+term_bag_greater(Bag1, Bag2):-
+    discard_common(Bag1, Bag2, Rest1, Rest2),
+    Rest1 \== [],
+    forall(member(Element2, Rest2), ( member(Element1, Rest1), term_greater(Element1, Element2) )).
+
+literal_bag_greater(Bag1, Bag2):-
+    discard_common(Bag1, Bag2, Rest1, Rest2),
+    Rest1 \== [],
+    forall(member(Element2, Rest2), ( member(Element1, Rest1), term_bag_greater(Element1, Element2) )).
+
 literal_greater(Literal1, Literal2):-
-    literal_sign_atom(Literal1, Sign1, Atom1),
-    literal_sign_atom(Literal2, Sign2, Atom2),
-    ( Atom1 == Atom2
-    -> Sign1 == neg,
-       Sign2 == pos
-    ;  term_greater(Atom1, Atom2)
-    ).
+    literal_bag(Literal1, Bag1),
+    literal_bag(Literal2, Bag2),
+    literal_bag_greater(Bag1, Bag2).
 
 % True if no other literal in Literals is literal_greater than Literal
 literal_maximal(Literal, Literals):-

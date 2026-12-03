@@ -1,6 +1,6 @@
 :- module(pruning, [merge_duplicate_literals/2, delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2]).
+:- use_module(clauses, [alive_clause/6, kill/1, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 %=======================================
 % PRUNING irrelevant clauses
 %=======================================
@@ -30,6 +30,24 @@ is_tautology(Literals):-
     OtherLiteral == Negated,
     !.
 
+% s = s is a tautology (must use ==, never unify s against itself).
+is_tautology(Literals):-
+    member(Literal, Literals),
+    literal_sign_atom(Literal, pos, (LHS = RHS)),
+    LHS == RHS,
+    !.
+
+% s = t together with its flipped negation ~(t = s) is also a tautology,
+% the exact-negation check above only catches ~(s = t).
+is_tautology(Literals):-
+    member(Literal, Literals),
+    literal_sign_atom(Literal, pos, (LHS = RHS)),
+    member(OtherLiteral, Literals),
+    literal_sign_atom(OtherLiteral, neg, (OtherLHS = OtherRHS)),
+    OtherLHS == RHS,
+    OtherRHS == LHS,
+    !.
+
 delete_tautologies([], []).
 
 delete_tautologies([clause(_, Literals, _, _, _, _)|RestOfClauses], Survivors):-
@@ -41,15 +59,6 @@ delete_tautologies([Clause|RestOfClauses], [Clause|RestOfSurvivors]):-
     delete_tautologies(RestOfClauses, RestOfSurvivors).
 
 %---- PURE LITERAL DELETION ----%
-
-% `=` is excluded unconditionally
-
-literal_is_equality(~ Atom):-
-    !,
-    functor(Atom, '=', 2).
-
-literal_is_equality(Atom):-
-    functor(Atom, '=', 2).
 
 has_complementary_partner(Literal, Clauses):-
     opposite_sign_literal(Literal, Complement),

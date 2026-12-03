@@ -1,5 +1,5 @@
 :- module(proof, [reconstruct_proof/2, write_proof_step/1]).
-:- use_module(clauses, [clause/6]).
+:- use_module(clauses, [clause/6, literal_sign_atom/3]).
 %=======================================
 % PROOF reconstruction and TPTP output
 %=======================================
@@ -47,7 +47,7 @@ write_literals([]):-
 
 write_literals([Literal]):-
     !,
-    write_term(Literal, [numbervars(true)]).
+    write_literal(Literal).
 
 write_literals(Literals):-
     write('('),
@@ -56,9 +56,20 @@ write_literals(Literals):-
 
 write_disjunction([Literal]):-
     !,
-    write_term(Literal, [numbervars(true)]).
+    write_literal(Literal).
 
 write_disjunction([Literal|RestOfLiterals]):-
-    write_term(Literal, [numbervars(true)]),
+    write_literal(Literal),
     write(' | '),
     write_disjunction(RestOfLiterals).
+
+% TPTP has no `~(S = T)` syntax -- negated equality must print as `S != T`.
+write_literal(Literal):-
+    literal_sign_atom(Literal, neg, (LHS = RHS)),
+    !,
+    write_term(LHS, [numbervars(true)]),
+    write(' != '),
+    write_term(RHS, [numbervars(true)]).
+
+write_literal(Literal):-
+    write_term(Literal, [numbervars(true)]).

@@ -8,12 +8,15 @@ Done:
 - Proof output
 - KBO ordering (ordered resolution + factoring)
 - Subsumption weight/literal-count pre-filter
+- Bag literal ordering (multiset-of-multisets, equality-aware)
+- Superposition + equality resolution + equality factoring
 
 Remaining:
+- Demodulation / rewriting by unit equations ("really needed to make
+  superposition effective" per the course)
 - Subsumption indexing (Sign-Predicate/Arity index)
 - Incremental pure literal deletion
 - Given-clause selection (still FIFO; `Weight` unused)
-- Equality / superposition
 - Set-of-support
 - UR-resolution (optional)
 
@@ -26,7 +29,20 @@ Remaining:
 - Never let filtering logic (tautology/pure-literal/subsumption) discard the empty clause.
 - Check literal maximality *after* unification, not before (`PUZ001-1`).
 - Selection functions ≠ ordering: "prefer negative literals" breaks Horn clauses needing their head (`GRP001-5`) — validate any selection function separately.
-- `literal_sign_atom/3`: never share one pre-bound `Sign` across two literals — decompose independently, compare after.
+- `literal_sign_atom/3`: only ever call it with `Sign` *unbound*, unless the
+  atom argument is itself a pattern `~`/1 can't match (e.g. `(L = R)`). With
+  `Sign` pre-bound to `pos` and a free atom it silently succeeds on `~L`,
+  handing back the whole `~L` as the "atom" — this is what broke `literal_bag/2`
+  for negative literals. Never share one pre-bound `Sign` across two literals
+  either.
+- Equality is symmetric, so every rule that unifies one *side* of an equation
+  must enumerate both orientations (`select_equation/5`) — nothing in the
+  superposition side conditions picks an orientation for you.
+- Superposition: into variables never (structural, via `subterm_position/4`);
+  from a variable side never (`\+ var(FromLHS)`). Only the not-smaller side of
+  an into-equation may be rewritten.
+- TPTP has no `~(S = T)`: negated equality must print as `S != T`, else the
+  derivation won't parse (our `=` is at 405, so it would print as `~a=b`).
 - Set-of-support: selection bonus only, never a generation gate.
 - UR-resolution: strictly additive — "required when Horn" sounds sound but regressed empirically.
 - Testing: One problem per isolated process with a hard time limit.

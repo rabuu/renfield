@@ -77,12 +77,11 @@ all_atp_literals([FirstLiteral|RestOfSubsumingLiterals], SubsumedLiterals):-
     member(FirstLiteral, SubsumedLiterals),
     all_atp_literals(RestOfSubsumingLiterals, SubsumedLiterals).
 
-% Uncomment if you have built-in equality reasoning, so that s = t also
-% subsumes/is subsumed via t = s.
-%all_atp_literals([(LHS = RHS)|RestOfSubsumingLiterals],SubsumedLiterals):-
-%    member((RHS = LHS),SubsumedLiterals),
-%    all_atp_literals(RestOfSubsumingLiterals,SubsumedLiterals).
-%
-%all_atp_literals([~(LHS = RHS)|RestOfSubsumingLiterals],SubsumedLiterals):-
-%    member(~(RHS = LHS),SubsumedLiterals),
-%    all_atp_literals(RestOfSubsumingLiterals,SubsumedLiterals).
+% Equality is symmetric, so s = t also subsumes/is subsumed via t = s.
+all_atp_literals([(LHS = RHS)|RestOfSubsumingLiterals], SubsumedLiterals):-
+    member((RHS = LHS), SubsumedLiterals),
+    all_atp_literals(RestOfSubsumingLiterals, SubsumedLiterals).
+
+all_atp_literals([~(LHS = RHS)|RestOfSubsumingLiterals], SubsumedLiterals):-
+    member(~(RHS = LHS), SubsumedLiterals),
+    all_atp_literals(RestOfSubsumingLiterals, SubsumedLiterals).

@@ -4,6 +4,7 @@
 :- use_module(ordering).
 :- use_module(pruning).
 :- use_module(inference).
+:- use_module(equality).
 :- use_module(subsumption).
 :- use_module(proof).
 :- use_module(reader).

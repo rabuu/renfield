@@ -1,4 +1,4 @@
-:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3]).
+:- module(clauses, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 :- use_module(prelude, [op(410, fy, ~)]).
 %=======================================
 % CLAUSES and their properties
@@ -57,3 +57,10 @@ literal_sign_atom(~ Atom, neg, Atom):-
     !.
 
 literal_sign_atom(Atom, pos, Atom).
+
+literal_is_equality(~ Atom):-
+    !,
+    functor(Atom, '=', 2).
+
+literal_is_equality(Atom):-
+    functor(Atom, '=', 2).

@@ -1,6 +1,6 @@
 :- module(inference, [do_resolution/2, do_factoring/2]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(clauses, [alive_clause/6, next_id/1, opposite_sign_literal/2, literal_sign_atom/3]).
+:- use_module(clauses, [alive_clause/6, next_id/1, opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 :- use_module(ordering, [literal_maximal/2]).
 %=======================================
 % INFERENCE rules
@@ -10,6 +10,7 @@
 do_resolution(clause(ChosenId, ChosenClauseLiterals, _, _, _, _),
               clause(Id, ResolvantLiterals, [ChosenId, CBUId], plain, resolution, weight)):-
     select(SelectedLiteral, ChosenClauseLiterals, RestOfChosenClauseLiterals),
+    \+ literal_is_equality(SelectedLiteral),
     opposite_sign_literal(SelectedLiteral, NegatedSelectedLiteral),
     alive_clause(CBUId, CBUClauseLiterals, _, _, _, _),
     select(NegatedSelectedLiteral, CBUClauseLiterals, RestOfCBUClauseLiterals),
