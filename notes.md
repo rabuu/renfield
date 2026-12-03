@@ -11,9 +11,9 @@ Done:
 - Bag literal ordering (multiset-of-multisets, equality-aware)
 - Superposition + equality resolution + equality factoring
 - Heuristics (weight/age two-queue given-clause selection, input clauses drained FIFO first)
+- UR-resolution (strictly additive, capped resolvent count, nucleus/electron shape)
 
 Remaining:
-- UR-resolution
 - Subsumption indexing (Sign-Predicate/Arity index)
 - Incremental pure literal deletion
 - Set-of-support?
@@ -45,4 +45,31 @@ Remaining:
   derivation won't parse (our `=` is at 405, so it would print as `~a=b`).
 - Set-of-support: selection bonus only, never a generation gate.
 - UR-resolution: strictly additive — "required when Horn" sounds sound but regressed empirically.
+- UR-resolution's real cost is resolvent COUNT feeding `O(k²)` subsumption downstream, not the
+  (cheap, unindexed) electron search itself — bound the output, not the search.
+  `call_with_inference_limit/3` is the wrong tool: on exceeding its limit it unifies `Result`
+  with `inference_limit_exceeded` as a normal *solution*, so wrapping it inside `findall/3`
+  injects an unbound clause template into the result list — traced through `prepare_clause/2`,
+  that becomes a silently-manufactured empty clause (false `Unsatisfiable`). Use `findnsols/4`
+  (true builtin, module `system`, no import needed) to cap count instead.
+- A resolvent-count cap must pull out and unconditionally keep every refutation (empty-clause
+  result) *before* truncating, not just order a single nucleus's own attempts
+  empty-clause-first — enumerating many nuclei in one call (e.g. UR's Role B trying every alive
+  multi-literal clause as a candidate nucleus) means a later nucleus's refutation can land past
+  a purely count-based cutoff even though each nucleus individually tries its own refutation
+  first.
+- Never pre-collect `alive_clause/6` candidates into a list before searching it: a
+  `findall`-collected term is a single term, so reusing it for two different literals shares its
+  variables and can silently lose an inference that needs the same unit axiom against two
+  different bindings. `alive_clause/6` renames fresh on every call — call it fresh every time.
+- A free-variable guard must destructure and check a *concrete* field (e.g. `is_list/1` on a
+  clause's `Literals`), never a bare `\+ Term = pattern` — unifying a free variable against any
+  pattern always succeeds, so that check can never fire on the one case it exists to catch.
+- `discard_siblings_if_chosen_subsumed/3` can violate "never let filtering logic discard the
+  empty clause" (above) in a crowded batch: if the chosen clause is backward-subsumed and some
+  *other* new clause also subsumes it and sorts earlier than the empty clause in list order, the
+  empty clause gets discarded along with everything else. Pre-existing, not rule-specific, but a
+  higher-volume rule (like UR) raises the odds of hitting it — fixed by unconditionally
+  preserving any empty clause present in the batch regardless of which clause was picked as the
+  subsumer.
 - Testing: One problem per isolated process with a hard time limit.

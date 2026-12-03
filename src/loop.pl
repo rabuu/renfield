@@ -9,6 +9,7 @@
 :- use_module(proof, [reconstruct_proof/2, write_proof_step/1]).
 :- use_module(preparation, [prepare_clauses/2]).
 :- use_module(heuristics, [select_given/4]).
+:- use_module(ur, [ur_resolution_clauses/2]).
 %=======================================
 % ANL LOOP driver
 %=======================================
@@ -88,8 +89,9 @@ atp_loop([First|RestRaw], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
     findall(NewClause, do_superposition(ChosenClause, NewClause), SuperpositionClauses),
     findall(NewClause, do_equality_resolution(ChosenClause, NewClause), EqualityResolutionClauses),
     findall(NewClause, do_equality_factoring(ChosenClause, NewClause), EqualityFactoringClauses),
+    ur_resolution_clauses(ChosenClause, URClauses),
     append([ResolutionClauses, FactoringClauses, SuperpositionClauses,
-            EqualityResolutionClauses, EqualityFactoringClauses], InferredClauses),
+            EqualityResolutionClauses, EqualityFactoringClauses, URClauses], InferredClauses),
     prepare_clauses(InferredClauses, PreparedClauses),
     delete_tautologies(PreparedClauses, DeTautologisedClauses),
     introspective_subsumption(DeTautologisedClauses, IntrospectivelyUnsubsumedClauses),

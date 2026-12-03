@@ -8,5 +8,6 @@
 :- use_module(inference).
 :- use_module(equality).
 :- use_module(subsumption).
+:- use_module(ur).
 :- use_module(proof).
 :- use_module(reader).
