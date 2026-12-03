@@ -1,6 +1,6 @@
 :- module(pruning, [delete_tautologies/2, prune_pure_literals/3]).
 :- use_module(prelude, [op(410, fy, ~)]).
-:- use_module(database, [alive_clause/6, kill/1, equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1]).
+:- use_module(database, [alive_clause/6, kill/1, equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1, clean_orphaned_signatures/0]).
 :- use_module(terms, [opposite_sign_literal/2, literal_sign_atom/3, literal_is_equality/1]).
 %=======================================
 % PRUNING irrelevant clauses
@@ -119,9 +119,13 @@ kill_non_survivors.
 % keep the surviving PendingClauses, kill any discarded DatabaseClauses in place.
 prune_pure_literals(DatabaseClauses, PendingClauses, NewPendingClauses):-
     append(DatabaseClauses, PendingClauses, AllLiveClauses),
+    findall(Id, member(clause(Id, _, _, _, _, _), AllLiveClauses), AllLiveIds),
+    clear_survivor_ids,
+    assert_survivor_ids(AllLiveIds),
+    clean_orphaned_signatures,
+    clear_survivor_ids,
     delete_pure_literal_clauses(AllLiveClauses, Survivors),
     findall(Id, member(clause(Id, _, _, _, _, _), Survivors), SurvivorIds),
-    clear_survivor_ids,
     assert_survivor_ids(SurvivorIds),
     select_survivors(PendingClauses, NewPendingClauses),
     kill_non_survivors,

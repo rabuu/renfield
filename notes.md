@@ -13,13 +13,92 @@ Done:
 - Superposition + equality resolution + equality factoring
 - Heuristics (weight/age selection ratio, input clauses drained FIFO first, linear)
 - UR-resolution (strictly additive, capped resolvent count, nucleus/electron shape)
+- `clause_signature/4` cleanup (2026-12-04): `database.pl`'s `clean_orphaned_signatures/0`,
+  called from `pruning.pl`'s `prune_pure_literals/3`, drops signature entries once a
+  clause is neither alive nor still a live candidate. Caught and fixed a real bug in the
+  first version during implementation (see "Profiling findings" below) — keep set must
+  be alive-OR-pending, not alive-only. Bounds growth (39,043 → 11,466 on the same
+  `LCL064-1` run that originally exposed the leak) but doesn't fix the `ResourceOut`
+  crashes themselves — that's the choicepoint-stack issue below, a different resource
+  entirely.
 
 Remaining:
 - Optimize pure-literal-deletion?
+- UR-resolution: make the search deterministic/greedy instead of combinatorial, like
+  `vibed`'s `ur_chain_/4` (commit to the first matching electron per literal, chase a
+  nucleus to a unit/empty result in one pass, no backtracking over which literal
+  survives or over multiple candidate electrons) — see "Remaining timeouts" below for
+  why this is a *possible* optimization, not a scoped fix: it's unverified and carries
+  real regression risk (changes which resolvents UR-resolution finds), bigger than a
+  self-contained change.
 - Error resistance (`initialise_deduction`, `filter_for_clauses`)
+
+### Remaining timeouts (2026-12-04): `ResourceOut`, not `Timeout` — diagnosed, not yet fixed
+
+6 problems still fail at the 60s budget: `KRS005-1`, `NLP043-1`, `SET777-1` (`sat`),
+`LCL064-1`, `SYN556-1` (`hard`), `LCL171-3+Eq` (`eq_ax`). Re-ran each at a generous 150s;
+of the 4 that completed, **all 4 hit `error(resource_error(stack), stack_overflow{...})`**
+rather than a clean `Timeout`: `LCL064-1` @86.7s, `LCL171-3+Eq` @144.5s, `SYN556-1`
+@161.2s, `SET777-1` @231.9s, `NLP043-1` @987.8s (`KRS005-1` not individually confirmed).
+Each exceeded its own nominal time budget before erroring — `call_with_time_limit`'s
+alarm doesn't win the race against the resource error.
+
+Diagnosed on `LCL064-1` by calling `loop:atp_loop/5` directly (bypassing `prove/2`'s
+`call_with_time_limit`/`catch`, which swallows the raw exception) and catching it:
+`stack_overflow{choicepoints:22731, depth:1038, environments:1019, stack_limit:1048576,
+...}`. Two things this rules out: **not** deep-recursion growth (depth 1038 after
+1000+ loops means `atp_loop/5` is tail-recursing close to 1:1 with loop count, not
+ballooning); **not** primarily `clause_signature/4` bloat (that's real, 39,043 facts
+vs 1,007 live `clause/6`, but it lives in the dynamic-predicate database, not the stack
+that overflowed — see the roadmap item above). What actually overflowed: ~22 live
+choicepoints accumulating per loop, never reclaimed — a *latent, pre-existing* issue,
+not something this session's selection/subsumption fixes introduced. The old code was
+simply too slow to ever get anywhere near 1000+ loops within any budget, so this ceiling
+was never reached before; the speedups didn't cause it, they unmasked it.
+
+**The `vibed` branch solves `SYN556-1` in 0.47s / 53 loops** (confirmed directly,
+byte-identical problem file) against `main`'s 1000+ loops without a solution. First
+hypothesis — `main`'s `ur.pl` `ur_nucleus/4` role `b` unindexedly scans *every* alive
+multi-literal clause whenever the given clause is a unit (already named in the pitfalls
+below, cost never fixed), vs. `vibed`'s indexed `literal_key_index/2` lookup for the
+same purpose — **was tested directly and disproven**: sampled role-b's actual candidate
+count at depth ~400 and ~950 (near the crash), got 23 and 32 respectively — a mild,
+roughly linear growth, not an explosion. Indexing it would only shave a modest constant
+factor (this problem has just ~2 real predicates, so an index wouldn't discriminate much
+anyway), not close a 20x loop-count gap. **Lesson applied from this session's earlier
+misattribution (`take_clause/4` vs `select_survivors/3`): verify a hypothesis by direct
+measurement before implementing a fix for it — this one didn't survive the check.**
+
+Real picture: `next_id` reached 64,092 by the crash point against only 1,007 ever
+asserted — ~62 clauses created per loop, a similar generation *rate* to `FLD001-3`
+(~54/loop, solved in 115 loops). The gap is loop *count*, not per-loop cost — `main`
+needs ~20x more loops than `vibed` to reach the same proof. Best remaining lead: `vibed`'s
+UR-resolution (`ur_chain_/4`) commits greedily/deterministically to the first matching
+electron per literal in one pass; `main`'s UR-resolution (`ur.pl`) backtracks over which
+literal survives and over multiple candidate electrons per literal — a combinatorial
+search that could plausibly need many more loops to stumble onto the same short proof.
+Logged in the roadmap above as a *possible* optimization, not a scoped fix: changing
+UR-resolution's search strategy changes which resolvents it finds, which is a bigger,
+riskier change than this session's other two fixes and needs full-suite regression
+testing before it could be trusted — explicitly not pursued this session.
 
 ## Previous mistakes and pitfalls
 
+- A cache/signature table keyed by clause Id must be cleaned up against
+  "alive OR still a live candidate", never "alive only". `clause_signature/4`
+  is written once, at generation time, by `preparation.pl` — nothing ever
+  recomputes it later. Since `assert_clause/1` only fires for the clause
+  chosen as the given clause each loop, every other clause is merely
+  "pending" (not yet alive) for as long as it sits in `ToBeUsed`. A
+  first-pass cleanup using `\+ alive(Id)` as the drop condition wiped a
+  clause's signature the very next loop after it was generated — including
+  ones that go on to be *chosen* in some future loop, which then get
+  asserted alive with no signature at all, forever (nothing re-creates it).
+  Caught by checking the actual count after the fix (52, suspiciously far
+  below `alive/1`'s 968) rather than trusting "it's bounded now, done" —
+  the right fix keeps alive-or-pending (`prune_pure_literals/3`'s own
+  `AllLiveClauses`), since anything outside that set really was filtered
+  out permanently and its signature can never be read again either way.
 - False `Satisfiable` = stop-everything bug
 - Id invariant: assign only after parents exist — proof reconstruction's sort-as-topo-order depends on it.
 - Never retract a clause fact; "killing" = retract `alive/1` only.

@@ -1,4 +1,4 @@
-:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1, clause_signature/4, assert_clause_signature/4]).
+:- module(database, [clause/6, alive_clause/6, assert_clause/1, kill/1, retract_all_clauses/0, next_id/1, reset_ids/0, input_name/2, assert_input_name/2, equality_present/0, assert_equality_present/0, reset_equality_present/0, survivor_id/1, clear_survivor_ids/0, assert_survivor_ids/1, clause_signature/4, assert_clause_signature/4, clean_orphaned_signatures/0]).
 %=======================================
 % DATABASE definitions and helpers
 %=======================================
@@ -103,3 +103,10 @@ assert_survivor_ids([Id|RestOfIds]):-
 
 assert_clause_signature(Id, Keys, LiteralCount, Weight):-
     assertz(clause_signature(Id, Keys, LiteralCount, Weight)).
+
+% Drop clause_signature entries for ids NOT currently marked via survivor_id/1.
+clean_orphaned_signatures:-
+    forall(
+        ( clause_signature(Id, _, _, _), \+ survivor_id(Id) ),
+        retractall(clause_signature(Id, _, _, _))
+    ).
