@@ -14,11 +14,11 @@ problem(easy, 'SYN003-1.006').
 problem(easy, 'SYN009-3').
 problem(easy, 'SYN068-1').
 
-problem(mod, 'COL110-2').
-problem(mod, 'GRP001-5').
-problem(mod, 'KRS002-1').
-problem(mod, 'PUZ031-1').
-problem(mod, 'SYN328-1').
+problem(moderate, 'COL110-2').
+problem(moderate, 'GRP001-5').
+problem(moderate, 'KRS002-1').
+problem(moderate, 'PUZ031-1').
+problem(moderate, 'SYN328-1').
 
 problem(hard, 'ALG002-1').
 problem(hard, 'FLD001-3').
@@ -26,19 +26,19 @@ problem(hard, 'LCL064-1').
 problem(hard, 'SWV292-2').
 problem(hard, 'SYN556-1').
 
-problem(eq, 'COM004-1').
-problem(eq, 'LCL171-3').
-problem(eq, 'PUZ020-1').
-problem(eq, 'SET845-2').
-problem(eq, 'SWV307-2').
+problem(equality_ax, 'COM004-1+Eq').
+problem(equality_ax, 'LCL171-3+Eq').
+problem(equality_ax, 'PUZ020-1+Eq').
+problem(equality_ax, 'SET845-2+Eq').
+problem(equality_ax, 'SWV307-2+Eq').
 
-problem(eqax, 'COM004-1+Eq').
-problem(eqax, 'LCL171-3+Eq').
-problem(eqax, 'PUZ020-1+Eq').
-problem(eqax, 'SET845-2+Eq').
-problem(eqax, 'SWV307-2+Eq').
+problem(equality, 'COM004-1').
+problem(equality, 'LCL171-3').
+problem(equality, 'PUZ020-1').
+problem(equality, 'SET845-2').
+problem(equality, 'SWV307-2').
 
-categories([sat, easy, mod, hard, eqax, eq]).
+categories([sat, easy, moderate, hard, equality_ax, equality]).
 
 run:-
     default_timeout(Timeout),
