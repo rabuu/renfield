@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 <time-limit-seconds> [--only cat1,cat2,...] [--exclude cat1,cat2,...]" >&2
+    echo "Usage: $0 <time-limit-seconds> [--only cat1,cat2,...] [--exclude cat1,cat2,...] [--no-log]" >&2
     exit 1
 }
 
@@ -13,6 +13,7 @@ shift
 
 ONLY=""
 EXCLUDE=""
+NO_LOG=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -23,6 +24,10 @@ while [ $# -gt 0 ]; do
         --exclude)
             EXCLUDE="$2"
             shift 2
+            ;;
+        --no-log)
+            NO_LOG=1
+            shift
             ;;
         *)
             usage
@@ -39,7 +44,9 @@ cd "$(dirname "$0")/.."
 
 mkdir -p solutions
 
-exec > >(tee results.txt) 2>&1
+if [ "$NO_LOG" -eq 0 ]; then
+    exec > >(tee results.txt) 2>&1
+fi
 
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 echo "Renfield suite -- commit $COMMIT -- time limit ${TIMEOUT}s"
