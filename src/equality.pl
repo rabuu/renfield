@@ -7,6 +7,7 @@
 % EQUALITY reasoning
 %=======================================
 
+% Pick a positive equation from Literals, in either orientation.
 select_equation(Literals, Literal, LHS, RHS, RestOfLiterals):-
     select(Literal, Literals, RestOfLiterals),
     literal_sign_atom(Literal, pos, (A = B)),
@@ -14,6 +15,8 @@ select_equation(Literals, Literal, LHS, RHS, RestOfLiterals):-
     ; LHS = B, RHS = A
     ).
 
+% Replace one occurrence of Target in Term with Replacement, trying every
+% subterm position on backtracking.
 subterm_position(Term, Term, Replacement, Replacement):-
     \+ var(Term).
 
@@ -23,18 +26,22 @@ subterm_position(Term, Target, Replacement, NewTerm):-
     args_in_position(Args, Target, Replacement, NewArgs),
     NewTerm =.. [Name|NewArgs].
 
+% subterm_position/4 applied to one argument of an argument list.
 args_in_position([Arg|RestOfArgs], Target, Replacement, [NewArg|RestOfArgs]):-
     subterm_position(Arg, Target, Replacement, NewArg).
 
 args_in_position([Arg|RestOfArgs], Target, Replacement, [Arg|RestOfNewArgs]):-
     args_in_position(RestOfArgs, Target, Replacement, RestOfNewArgs).
 
+% subterm_position/4 specialised to an atom's own arguments.
 literal_atom_position(Atom, Target, Replacement, NewAtom):-
     compound(Atom),
     Atom =.. [Name|Args],
     args_in_position(Args, Target, Replacement, NewArgs),
     NewAtom =.. [Name|NewArgs].
 
+% Rewrite FromLHS to FromRHS at one position in IntoLiteral. Side/Other are
+% the rewritten/other side of an equation literal, or none/none otherwise.
 into_literal_rewrite(IntoLiteral, FromLHS, FromRHS, Side, Other, NewIntoLiteral):-
     literal_sign_atom(IntoLiteral, IntoSign, (T3 = T4)),
     !,
@@ -55,11 +62,7 @@ into_literal_rewrite(IntoLiteral, FromLHS, FromRHS, none, none, NewIntoLiteral):
     literal_sign_atom(NewIntoLiteral, IntoSign, NewAtom).
 
 % Superposition: rewrite a subterm of an into-clause using a positive
-% equation from a from-clause. Two clauses, since (unlike resolution)
-% superposition isn't symmetric in its two premises -- the chosen clause
-% must be tried both as the from-clause and as the into-clause, against
-% every alive clause (itself included, so self-superposition is covered).
-
+% equation from a from-clause. The chosen clause is tried as each in turn.
 do_superposition(clause(ChosenId, ChosenLiterals, _, _, _, _),
                  clause(Id, NewLiterals, [ChosenId, IntoId], plain, superposition, weight)):-
     select_equation(ChosenLiterals, FromEqLiteral, FromLHS, FromRHS, RestOfFromLiterals),
@@ -88,7 +91,6 @@ do_superposition(clause(ChosenId, ChosenLiterals, _, _, _, _),
     next_id(Id).
 
 % Equality resolution: T1 != T2 | C  ->  C, when T1 and T2 unify.
-% This is what makes the reflexivity axiom unnecessary.
 do_equality_resolution(clause(ChosenId, ChosenLiterals, _, _, _, _),
                        clause(Id, RestOfLiterals, [ChosenId], plain, equality_resolution, weight)):-
     select(Literal, ChosenLiterals, RestOfLiterals),

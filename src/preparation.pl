@@ -6,6 +6,7 @@
 % PREPARATION of freshly created/rewritten clauses
 %===================================================
 
+% prepare_clause/2 mapped over a list.
 prepare_clauses([], []).
 
 prepare_clauses([Clause|RestOfClauses], [PreparedClause|RestOfPrepared]):-
@@ -18,6 +19,7 @@ prepare_clause(Clause, _):-
     !,
     throw(error(type_error(prepared_clause, Clause), prepare_clause/2)).
 
+% Dedup a clause's literals and record its weight and signature.
 prepare_clause(clause(Id, Literals, Parents, Role, InferenceRule, _),
                clause(Id, DedupedLiterals, Parents, Role, InferenceRule, Weight)):-
     dedup_literals(Literals, DedupedLiterals),
@@ -35,6 +37,7 @@ dedup_literals([Literal|RestOfLiterals], [Literal|RestOfDeduped]):-
     exclude(literal_duplicate(Literal), RestOfLiterals, RestWithoutDuplicates),
     dedup_literals(RestWithoutDuplicates, RestOfDeduped).
 
+% True if the two literals are the same, up to equality's symmetry.
 literal_duplicate(Literal1, Literal2):-
     Literal1 == Literal2,
     !.

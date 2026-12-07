@@ -56,10 +56,7 @@ database_forward_subsumption([UnsubsumedClause|RestOfPotentiallySubsumedClauses]
                              [UnsubsumedClause|RestOfUnsubsumedClauses]):-
     database_forward_subsumption(RestOfPotentiallySubsumedClauses, RestOfUnsubsumedClauses).
 
-% Kill clauses in the database that are subsumed by a member of
-% SubsumingClauses. Only the alive/1 flag is retracted -- the clause fact
-% itself is never touched, so Parents links into it stay resolvable for
-% proof reconstruction.
+% Kill clauses in the database that are subsumed by a member of SubsumingClauses.
 database_backward_subsumption(SubsumingClauses):-
     member(SubsumingClause, SubsumingClauses),
     alive_clause(Id, SubsumedLiterals, Parents, Role, InferenceRule, Weight),
@@ -68,10 +65,8 @@ database_backward_subsumption(SubsumingClauses):-
     fail.
 database_backward_subsumption(_).
 
-% theta-subsumption, restricting that the subsuming clause cannot have more
-% literals or weight. Both clauses' Weight (field 6) are trusted as-is --
-% every clause reaching here has gone through prepare_clauses/2, which
-% keeps Weight == clause_weight(Literals) by construction (preparation.pl).
+% Theta-subsumption: every literal of the subsuming clause occurs in the
+% subsumed one, which must have no fewer literals or weight.
 clause_subsumed(clause(SubsumedId, SubsumedLiterals, _, _, _, SubsumedWeight),
                 clause(SubsumingId, SubsumingLiterals, _, _, _, SubsumingWeight)):-
     length(SubsumingLiterals, SubsumingCount),
@@ -83,11 +78,8 @@ clause_subsumed(clause(SubsumedId, SubsumedLiterals, _, _, _, SubsumedWeight),
               numbervars(SubsumedLiterals, 0, _),
               all_atp_literals(SubsumingLiterals, SubsumedLiterals)).
 
-% Necessary condition for theta-subsumption (terms:clause_keys/2): every
-% (Sign,Name,Arity) key of the subsuming clause must occur in the subsumed
-% clause, so a missing key rules the exact check out before paying for it.
-% If either clause has no recorded signature, no filtering is attempted and
-% the exact check decides alone, exactly as before this existed.
+% Pre-filter for theta-subsumption: the subsuming clause's literal keys
+% must be a subset of the subsumed clause's.
 keys_compatible(SubsumingId, SubsumedId):-
     (  clause_signature(SubsumingId, SubsumingKeys, _, _),
        clause_signature(SubsumedId, SubsumedKeys, _, _)
@@ -95,8 +87,7 @@ keys_compatible(SubsumingId, SubsumedId):-
     ;  true
     ).
 
-% Sorted-merge subset test -- both lists come from terms:clause_keys/2's
-% sort/2, so they are ascending and duplicate-free.
+% Subset test for two sorted, duplicate-free lists.
 keys_subset([], _).
 keys_subset([Key|RestOfKeys], [OtherKey|RestOfOtherKeys]):-
     compare(Order, Key, OtherKey),
@@ -107,6 +98,7 @@ keys_subset([Key|RestOfKeys], [OtherKey|RestOfOtherKeys]):-
     ;  fail
     ).
 
+% True if every literal of the first list occurs in the second.
 all_atp_literals([], _).
 
 all_atp_literals([FirstLiteral|RestOfSubsumingLiterals], SubsumedLiterals):-

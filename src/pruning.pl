@@ -23,8 +23,7 @@ is_tautology(Literals):-
     LHS == RHS,
     !.
 
-% s = t together with its flipped negation ~(t = s) is also a tautology,
-% the exact-negation check above only catches ~(s = t).
+% s = t together with its flipped negation ~(t = s) is also a tautology.
 is_tautology(Literals):-
     member(Literal, Literals),
     literal_sign_atom(Literal, pos, (LHS = RHS)),
@@ -34,6 +33,7 @@ is_tautology(Literals):-
     OtherRHS == LHS,
     !.
 
+% is_tautology/1 applied to a list of clauses, removing matches.
 delete_tautologies([], []).
 
 delete_tautologies([clause(_, Literals, _, _, _, _)|RestOfClauses], Survivors):-
@@ -68,10 +68,12 @@ has_complementary_partner(Literal, Clauses):-
     \+ \+ (Complement = OtherLiteral),
     !.
 
+% True if Literal is a non-equality literal with no complementary partner.
 is_pure_literal(Literal, Clauses):-
     \+ literal_is_equality(Literal),
     \+ has_complementary_partner(Literal, Clauses).
 
+% True if some literal of the list is pure.
 clause_has_pure_literal([Literal|_], Clauses):-
     is_pure_literal(Literal, Clauses),
     !.
@@ -79,6 +81,7 @@ clause_has_pure_literal([Literal|_], Clauses):-
 clause_has_pure_literal([_|RestOfLiterals], Clauses):-
     clause_has_pure_literal(RestOfLiterals, Clauses).
 
+% Discard clauses with a pure literal, to a fixed point.
 delete_pure_literal_clauses(Clauses, Survivors):-
     partition_pure(Clauses, Clauses, Discarded, Kept),
     ( Discarded == []
@@ -86,6 +89,7 @@ delete_pure_literal_clauses(Clauses, Survivors):-
     ;  delete_pure_literal_clauses(Kept, Survivors)
     ).
 
+% Split Clauses into those with a pure literal and those without.
 partition_pure([], _, [], []).
 partition_pure([clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfClauses], AllClauses,
                [clause(Id, Literals, Parents, Role, InferenceRule, Weight)|RestOfDiscarded], Kept):-
@@ -106,8 +110,7 @@ select_survivors([clause(Id, Literals, Parents, Role, InferenceRule, Weight)|Res
     ;  select_survivors(RestOfCandidates, Survivors)
     ).
 
-% Kill database clauses whose Id isn't a survivor -- only the alive/1 flag
-% is retracted, the clause fact itself is never touched.
+% Kill database clauses whose Id isn't a survivor.
 kill_non_survivors:-
     alive_clause(Id, _, _, _, _, _),
     \+ survivor_id(Id),

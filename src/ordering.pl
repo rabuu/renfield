@@ -6,10 +6,7 @@
 
 %---- KBO ----%
 
-% weight function:
-% variables                  -> 1
-% predicate/function symbols -> 2
-
+% KBO weight: 1 for a variable, 2 plus the sum of argument weights otherwise.
 term_weight(Term, 1):-
     var(Term),
     !.
@@ -46,8 +43,7 @@ count_occurrences(Variable, Term, Count):-
     include(==(Variable), Variables, Matches),
     length(Matches, Count).
 
-% KBO's variable condition:
-% every variable of T must occur in S at least as often as it occurs in T.
+% KBO's variable condition: every variable of T occurs in S at least as often as in T.
 variable_condition(S, T):-
     occurring_variables(T, TVariables),
     forall(member(Variable, TVariables),
@@ -66,6 +62,7 @@ symbol_greater(Term1, Term2):-
       Name1 @> Name2
     ).
 
+% KBO comparison: true if Term1 is strictly greater than Term2.
 term_greater(Term1, Term2):-
     \+ var(Term1),
     term_weight(Term1, Weight1),
@@ -78,6 +75,7 @@ term_greater(Term1, Term2):-
       compare_same_weight(Term1, Term2)
     ).
 
+% Break a weight tie by argument comparison, or else symbol precedence.
 compare_same_weight(Term1, Term2):-
     functor(Term1, Name, Arity),
     functor(Term2, Name, Arity),
@@ -88,6 +86,7 @@ compare_same_weight(Term1, Term2):-
 compare_same_weight(Term1, Term2):-
     symbol_greater(Term1, Term2).
 
+% Left-to-right lexicographic comparison of two argument lists.
 lexicographically_greater([Arg1|RestArgs1], [Arg2|RestArgs2]):-
     ( Arg1 == Arg2
     -> lexicographically_greater(RestArgs1, RestArgs2)
@@ -96,11 +95,13 @@ lexicographically_greater([Arg1|RestArgs1], [Arg2|RestArgs2]):-
 
 %---- BAG ORDERING ----%
 
+% Encode a literal as a multiset of multisets, for comparison by multiset
+% extension of term_greater/2.
+%
 %   positive L         -> [[L]]
 %   negative ~L        -> [[L,L]]
 %   positive S = T     -> [[S],[T]]
 %   negative ~(S = T)  -> [[S,T]]
-
 literal_bag(Literal, Bag):-
     literal_sign_atom(Literal, Sign, Atom),
     atom_bag(Sign, Atom, Bag).
@@ -128,16 +129,19 @@ discard_common(Bag1, Bag2, Rest1, Rest2):-
     discard_common(Bag1WithoutElement, Bag2WithoutElement, Rest1, Rest2).
 discard_common(Bag1, Bag2, Bag1, Bag2).
 
+% Multiset extension of term_greater/2.
 term_bag_greater(Bag1, Bag2):-
     discard_common(Bag1, Bag2, Rest1, Rest2),
     Rest1 \== [],
     forall(member(Element2, Rest2), ( member(Element1, Rest1), term_greater(Element1, Element2) )).
 
+% term_bag_greater/2 lifted to literal bags.
 literal_bag_greater(Bag1, Bag2):-
     discard_common(Bag1, Bag2, Rest1, Rest2),
     Rest1 \== [],
     forall(member(Element2, Rest2), ( member(Element1, Rest1), term_bag_greater(Element1, Element2) )).
 
+% True if Literal1 is strictly greater than Literal2.
 literal_greater(Literal1, Literal2):-
     literal_bag(Literal1, Bag1),
     literal_bag(Literal2, Bag2),
@@ -150,7 +154,6 @@ literal_maximal(Literal, Literals):-
        ).
 
 % Weight of a clause: the sum of its literals' underlying atoms' weights.
-% Used as a cheap subsumption pre-filter, not for literal ordering.
 clause_weight(Literals, Weight):-
     clause_weight(Literals, 0, Weight).
 

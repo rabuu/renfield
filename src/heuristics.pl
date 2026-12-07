@@ -6,6 +6,8 @@
 % age/weight ratio
 selection_ratio(5).
 
+% Pick the next given clause: input clauses first, then alternating
+% age (oldest first) and weight (lightest first) order.
 select_given(Tick, ToBeUsed, Chosen, Rest):-
     (  ToBeUsed = [clause(_, _, [], _, _, _)|_]
     -> ToBeUsed = [Chosen|Rest]
@@ -16,6 +18,7 @@ select_given(Tick, ToBeUsed, Chosen, Rest):-
        take_clause(Id, ToBeUsed, Chosen, Rest)
     ).
 
+% Id of the clause with the lowest weight.
 lightest_id([clause(Id, _, _, _, _, Weight)|RestOfClauses], LightestId):-
     lightest_id(RestOfClauses, Id, Weight, LightestId).
 

@@ -4,6 +4,7 @@
 % TERM HELPERS
 %=======================================
 
+% Flip a literal's sign.
 opposite_sign_literal(~ Atom, Atom):-
     !.
 
@@ -15,6 +16,7 @@ literal_sign_atom(~ Atom, neg, Atom):-
 
 literal_sign_atom(Atom, pos, Atom).
 
+% True if the literal's atom is an equation.
 literal_is_equality(~ Atom):-
     !,
     functor(Atom, '=', 2).
@@ -34,6 +36,7 @@ clause_keys(Literals, Keys):-
     literal_key_list(Literals, RawKeys),
     sort(RawKeys, Keys).
 
+% literal_key/2 mapped over a list.
 literal_key_list([], []).
 literal_key_list([Literal|RestOfLiterals], [Key|RestOfKeys]):-
     literal_key(Literal, Key),

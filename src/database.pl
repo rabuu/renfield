@@ -27,6 +27,7 @@ retract_all_clauses:-
 % Flag on clause whether it is alive in CanBeUsed.
 :- dynamic alive/1.
 
+% clause/6, restricted to currently alive clauses.
 alive_clause(Id, Literals, Parents, Role, InferenceRule, Weight):-
     clause(Id, Literals, Parents, Role, InferenceRule, Weight),
     alive(Id).
@@ -91,6 +92,7 @@ reset_equality_present:-
 clear_survivor_ids:-
     retractall(survivor_id(_)).
 
+% Assert each Id in the list as a survivor_id/1 fact.
 assert_survivor_ids([]).
 assert_survivor_ids([Id|RestOfIds]):-
     assertz(survivor_id(Id)),

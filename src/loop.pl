@@ -39,6 +39,7 @@ prove(FileName, TimeLimit):-
     format("%--------------------------------------------------------~n"),
     !.
 
+% Map an SWI exception to its SZS status.
 swi_error_to_SZS(time_limit_exceeded, 'Timeout'):-
     !.
 swi_error_to_SZS(error(resource_error(_), _), 'ResourceOut'):-
@@ -63,6 +64,7 @@ swi_error_to_SZS(Error, 'Error'):-
 %     Do pure literal deletion on all clauses
 %     Add the remaining inferred clauses to ToBeUsed
 
+% Read a problem file and simplify it into the initial ToBeUsed set.
 initialise_deduction(FileName, ProblemClauses):-
     retract_all_clauses,
     reset_ids,
@@ -113,9 +115,12 @@ atp_loop([First|RestRaw], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
     OneMoreLoop is LoopsSoFar + 1,
     atp_loop(NewToBeUsed, OneMoreLoop, FinalLoops, SZSResult, Refutation).
 
+% Move the chosen clause into the database.
 add_to_can_be_used(Clause):-
     assert_clause(Clause).
 
+% If an inferred clause subsumed the chosen clause, discard the other
+% inferred clauses (keeping any empty clause among them).
 discard_siblings_if_chosen_subsumed(ChosenClause, NewClauses, Survivors):-
     member(SubsumingClause, NewClauses),
     clause_subsumed(ChosenClause, SubsumingClause),

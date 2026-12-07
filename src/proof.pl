@@ -5,6 +5,7 @@
 % PROOF reconstruction and TPTP output
 %=======================================
 
+% Collect EmptyClause's ancestors into a linear proof, oldest first.
 reconstruct_proof(EmptyClause, ProofSteps):-
     EmptyClause = clause(EmptyClauseId, _, Parents, _, _, _),
     ancestor_ids_list(Parents, [EmptyClauseId], SeenIds),
@@ -13,6 +14,7 @@ reconstruct_proof(EmptyClause, ProofSteps):-
     maplist(fetch_clause, SortedIds, AncestorSteps),
     append(AncestorSteps, [EmptyClause], ProofSteps).
 
+% Add Id and all of its ancestors, transitively, to SeenSoFar.
 ancestor_ids(Id, SeenSoFar, SeenSoFar):-
     memberchk(Id, SeenSoFar),
     !.
@@ -20,14 +22,17 @@ ancestor_ids(Id, SeenSoFar, AllIds):-
     clause(Id, _, Parents, _, _, _),
     ancestor_ids_list(Parents, [Id|SeenSoFar], AllIds).
 
+% ancestor_ids/3 folded over a list of ids.
 ancestor_ids_list([], Seen, Seen).
 ancestor_ids_list([Id|RestOfIds], SeenSoFar, AllIds):-
     ancestor_ids(Id, SeenSoFar, SeenAfterId),
     ancestor_ids_list(RestOfIds, SeenAfterId, AllIds).
 
+% Look up a clause by Id.
 fetch_clause(Id, clause(Id, Literals, Parents, Role, InferenceRule, Weight)):-
     clause(Id, Literals, Parents, Role, InferenceRule, Weight).
 
+% Print one clause as a TPTP-annotated cnf/2 term.
 write_proof_step(clause(Id, Literals, Parents, Role, InferenceRule, _)):-
     numbervars(Literals, 0, _),
     display_name(Id, DisplayId),
@@ -51,6 +56,8 @@ display_name(Id, Name):-
 
 display_name(Id, Id).
 
+% Print a clause's literal list: $false, a bare literal, or a parenthesized
+% disjunction.
 write_literals([]):-
     !,
     write('$false').
@@ -64,6 +71,7 @@ write_literals(Literals):-
     write_disjunction(Literals),
     write(')').
 
+% Print literals separated by ' | '.
 write_disjunction([Literal]):-
     !,
     write_literal(Literal).

@@ -22,6 +22,7 @@ read_cnfs_from_file(FileName, InputClauses):-
              close(InputStream) ))
     ).
 
+% Read clauses from the current input stream until end of file.
 read_cnfs(InputClauses):-
     read(PrologTerm),
     \+ (PrologTerm == end_of_file),
@@ -31,6 +32,7 @@ read_cnfs(InputClauses):-
     append(InputClauseList, RestOfClauses, InputClauses).
 read_cnfs([]).
 
+% Drop a cnf/4 or cnf/5 term's optional annotations and delegate to cnf/3.
 filter_for_clauses(cnf(Name, Status, Literals, _Source), InputClauses):-
     !,
     filter_for_clauses(cnf(Name, Status, Literals), InputClauses).
@@ -39,6 +41,7 @@ filter_for_clauses(cnf(Name, Status, Literals, _Source, _UsefulInfo), InputClaus
     !,
     filter_for_clauses(cnf(Name, Status, Literals), InputClauses).
 
+% Convert a cnf/3 term into a clause.
 filter_for_clauses(cnf(Name, Status, Literals), InputClauses):-
     !,
     convert_clause_to_list(Literals, ListOfRawLiterals),
@@ -75,6 +78,7 @@ is_trivially_false_literal('$'(false)):-
 is_trivially_false_literal(~ '$'(true)):-
     !.
 
+% Flatten a '|'-disjunction term into a list of literals.
 convert_clause_to_list((LHS | RHS), Literals):-
     !,
     convert_clause_to_list(LHS, LHSLiterals),
@@ -82,6 +86,7 @@ convert_clause_to_list((LHS | RHS), Literals):-
     append(LHSLiterals, RHSLiterals, Literals).
 convert_clause_to_list(Literal, [Literal]).
 
+% convert_equality/2 mapped over a list.
 convert_equality([], []).
 convert_equality([FirstLiteral|RestOfLiterals], [FirstConvertedLiteral|RestOfConvertedLiterals]):-
     !,
@@ -100,9 +105,11 @@ convert_equality(~ Atom, ~ ConvertedAtom):-
 
 convert_equality(Atom, Atom).
 
+% Resolve FileName to an actual path to open.
 tptp_path_name(user, user):-
     !.
 
+% A file that exists locally is used as-is.
 tptp_path_name(FileName, FileName):-
     exists_file(FileName),
     !.
