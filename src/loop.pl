@@ -102,8 +102,8 @@ atp_loop([First|RestRaw], LoopsSoFar, FinalLoops, SZSResult, Refutation):-
     delete_tautologies(PreparedClauses, DeTautologisedClauses),
     introspective_subsumption(DeTautologisedClauses, IntrospectivelyUnsubsumedClauses),
     database_forward_subsumption(IntrospectivelyUnsubsumedClauses, ForwardUnsubsumedClauses),
-    database_backward_subsumption(ForwardUnsubsumedClauses),
     discard_siblings_if_chosen_subsumed(ChosenClause, ForwardUnsubsumedClauses, NewClauses),
+    database_backward_subsumption(NewClauses),
     append(RestOfToBeUsed, NewClauses, CandidateToBeUsed),
     findall(clause(Id, Literals, Parents, Role, InferenceRule, Weight),
             alive_clause(Id, Literals, Parents, Role, InferenceRule, Weight),
@@ -116,8 +116,6 @@ add_to_can_be_used(Clause):-
     assert_clause(Clause).
 
 discard_siblings_if_chosen_subsumed(ChosenClause, NewClauses, Survivors):-
-    ChosenClause = clause(ChosenId, _, _, _, _, _),
-    \+ alive_clause(ChosenId, _, _, _, _, _),
     member(SubsumingClause, NewClauses),
     clause_subsumed(ChosenClause, SubsumingClause),
     !,
