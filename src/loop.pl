@@ -18,11 +18,12 @@
 prove(FileName, TimeLimit):-
     format("%--------------------------------------------------------~n"),
     format("% Renfield running on ~w (time limit ~ws)~n", [FileName, TimeLimit]),
-    initialise_deduction(FileName, ToBeUsed),
     StartTime is cputime,
     call_with_time_limit(
         TimeLimit,
-        catch(atp_loop(ToBeUsed, 0, Loops, SZSResult, Refutation), SWIError,
+        catch(( initialise_deduction(FileName, ToBeUsed),
+                atp_loop(ToBeUsed, 0, Loops, SZSResult, Refutation)
+              ), SWIError,
               (swi_error_to_SZS(SWIError, SZSError), SZSResult = SZSError, Refutation = none, Loops = unknown))
     ),
     EndTime is cputime,
