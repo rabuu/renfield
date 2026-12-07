@@ -30,21 +30,49 @@ read_cnfs(InputClauses):-
     append(InputClauseList, RestOfClauses, InputClauses).
 read_cnfs([]).
 
-filter_for_clauses(cnf(Name, Status, Literals), [clause(Id, ListOfLiterals, [], Status, none, weight)]):-
+filter_for_clauses(cnf(Name, Status, Literals, _Source), InputClauses):-
+    !,
+    filter_for_clauses(cnf(Name, Status, Literals), InputClauses).
+
+filter_for_clauses(cnf(Name, Status, Literals, _Source, _UsefulInfo), InputClauses):-
+    !,
+    filter_for_clauses(cnf(Name, Status, Literals), InputClauses).
+
+filter_for_clauses(cnf(Name, Status, Literals), InputClauses):-
     !,
     convert_clause_to_list(Literals, ListOfRawLiterals),
-    convert_equality(ListOfRawLiterals, ListOfLiterals),
-    ( member(Literal, ListOfLiterals), literal_is_equality(Literal)
-    -> assert_equality_present
-    ;  true
-    ),
-    next_id(Id),
-    assert_input_name(Id, Name).
+    convert_equality(ListOfRawLiterals, ListOfConvertedLiterals),
+    ( member(TrueLiteral, ListOfConvertedLiterals), is_trivially_true_literal(TrueLiteral)
+    -> InputClauses = []
+    ;  exclude(is_trivially_false_literal, ListOfConvertedLiterals, ListOfLiterals),
+      ( member(Literal, ListOfLiterals), literal_is_equality(Literal)
+      -> assert_equality_present
+      ;  true
+      ),
+      next_id(Id),
+      assert_input_name(Id, Name),
+      InputClauses = [clause(Id, ListOfLiterals, [], Status, none, weight)]
+    ).
 
 % A TPTP include/1 directive: recurse to read the included file's clauses.
 filter_for_clauses(include(FileName), InputClauses):-
     !,
     read_cnfs_from_file(FileName, InputClauses).
+
+% TPTP's $true/$false distinguished constants:
+% a $true (or ~$false) disjunct makes the whole clause a tautology;
+% a $false (or ~$true) disjunct contributes nothing and is simply dropped.
+is_trivially_true_literal('$'(true)):-
+    !.
+
+is_trivially_true_literal(~ '$'(false)):-
+    !.
+
+is_trivially_false_literal('$'(false)):-
+    !.
+
+is_trivially_false_literal(~ '$'(true)):-
+    !.
 
 convert_clause_to_list((LHS | RHS), Literals):-
     !,
