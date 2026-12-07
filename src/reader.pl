@@ -9,17 +9,18 @@
 % Read TPTP clauses from FileName, following include/1 directives.
 read_cnfs_from_file(FileName, InputClauses):-
     tptp_path_name(FileName, PathName),
-    (PathName \== user -> (
-                              current_input(CurrentInput),
-                              open(PathName, read, InputStream),
-                              set_input(InputStream))
-    ;   true),
-    read_cnfs(InputClauses),
-    !,  % commit, so later errors do not try to read more input clauses
-    (PathName \== user -> (
-                              close(InputStream),
-                              set_input(CurrentInput))
-    ;   true).
+    (  PathName == user
+    -> read_cnfs(InputClauses),
+       !   % commit, so later errors do not try to read more input clauses
+    ;  current_input(CurrentInput),
+       setup_call_cleanup(
+           ( open(PathName, read, InputStream),
+             set_input(InputStream) ),
+           ( read_cnfs(InputClauses),
+             ! ),
+           ( set_input(CurrentInput),
+             close(InputStream) ))
+    ).
 
 read_cnfs(InputClauses):-
     read(PrologTerm),
