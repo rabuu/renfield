@@ -1,5 +1,43 @@
 # Development notes
 
+## Implementation overview
+
+### Vs. `template.pl` / the assignment
+
+- ordered resolution/factoring, superposition, equality, resolution/factoring, UR-resolution.
+- Replaced `cnf/3` with `clause/6` (Id, Parents, Role, InferenceRule, Weight)
+- Wired up the template's subsumption code (intro/forward/backward) and its equality-symmetric clauses.
+- `initialise_deduction` now actually preprocesses (tautology deletion, subsumption, pure-literal deletion).
+- Replaced the template's plain FIFO clause selection with a real heuristic.
+- Added exception-safe stream handling and a catch-all SZS `Error` status.
+
+### From the course content — implemented directly
+
+- ANL loop / given-clause algorithm (`ToBeUsed`/`CanBeUsed`, saturation) — *ANL Loop*.
+- Tautology deletion, introspective/forward/backward subsumption — *Syntactic Refinements*.
+- Pure literal deletion — *Syntactic Refinements*.
+- Ordered resolution/factoring restricted to maximal literals under a term ordering — *Syntactic Refinements*.
+- Knuth-Bendix Ordering (weight, variable condition, symbol precedence) — *Syntactic Refinements*.
+- Superposition, equality resolution, equality factoring with the course's exact ordering/maximality side conditions — *Superposition*.
+- Unit-resulting (UR) resolution — nucleus/electron terminology taken directly from the page — *Syntactic Refinements*.
+- Clause weighing feeding both KBO and given-clause selection — *General Heuristics*.
+
+### Special implementation techniques (not the naive version)
+
+- Append-only `clause/6` facts plus a separate `alive/1` flag, so "killing" a clause never breaks ancestor links needed for proof reconstruction.
+- `clause_signature/4`: a sorted key pre-filter that rules out most subsumption attempts before the expensive exact literal-matching check.
+- A deferred-unification trick in `subterm_position/4` that finds a superposition rewrite position via backtracking instead of explicit enumeration.
+- `findnsols/4`-bounded UR-resolution: caps resolvent *count*, not search effort.
+- Equality-symmetric literal dedup (`s=t`/`t=s` as one literal) and equality-symmetric subsumption matching,
+  needed for soundness, not spelled out on the course pages.
+- A `survivor_id/1` scratch dynamic predicate (assert/retract, first-argument indexed).
+
+### Added, not from the course directly
+
+- Age/weight ratio alternation for given-clause selection.
+- UR-resolution's resolvent-count cap (`ur_resolvent_limit/1`, `ur_nucleus_limit/1`).
+- `$true`/`$false` and multi-arity `cnf/4`/`cnf/5` TPTP annotation support in the reader.
+
 ## Roadmap
 
 Done:
