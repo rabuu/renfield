@@ -1,7 +1,7 @@
 :- use_module(prelude).
+:- use_module(loop).
 :- use_module(database).
 :- use_module(terms).
-:- use_module(loop).
 :- use_module(ordering).
 :- use_module(preparation).
 :- use_module(heuristics).
